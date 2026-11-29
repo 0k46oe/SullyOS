@@ -4615,7 +4615,7 @@ create table if not exists memory_vectors (
                                 <button
                                     data-memory-summary-confirm="true"
                                     onClick={() => setRangeResultData(null)}
-                                    style={paperStyle({)
+                                    style={paperStyle({
                                         width: '100%', padding: '12px 0', borderRadius: 14, border: 'none',
                                         color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                                         background: 'linear-gradient(135deg, #71856a, #5f7559)',
