@@ -4323,6 +4323,7 @@ create table if not exists memory_vectors (
 
                     return (
                         <div
+                            data-memory-summary-dialog="true"
                             style={paperStyle({
                                 position: 'fixed', inset: 0, zIndex: 210,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -4333,6 +4334,7 @@ create table if not exists memory_vectors (
                             onClick={() => { if (!rangeRunning) setRangeModalOpen(false); }}
                         >
                             <div
+                                data-paper-ui="dialog" data-memory-summary-dialog="true" data-memory-summary-result="manual-range-picker"
                                 onClick={e => e.stopPropagation()}
                                 style={paperStyle({
                                     width: '100%', maxWidth: 420, height: 'min(82dvh, 720px)', maxHeight: 'calc(100dvh - 24px)',
@@ -4524,6 +4526,7 @@ create table if not exists memory_vectors (
                 {/* 手动总结：完成结果弹窗（逐条列出新增记忆，和水位线总结一致） */}
                 {rangeResultData && (
                     <div
+                        data-memory-summary-dialog="true"
                         style={paperStyle({
                             position: 'fixed', inset: 0, zIndex: 220,
                             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
@@ -4534,6 +4537,7 @@ create table if not exists memory_vectors (
                         onClick={() => setRangeResultData(null)}
                     >
                         <div
+                            data-paper-ui="dialog" data-paper-dialog="memory-result" data-memory-summary-dialog="true" data-memory-summary-result="manual-range"
                             onClick={e => e.stopPropagation()}
                             style={paperStyle({
                                 width: '100%', maxWidth: 380, maxHeight: '82vh',
@@ -4544,14 +4548,14 @@ create table if not exists memory_vectors (
                             })}
                         >
                             <div style={{ padding: '26px 24px 14px', textAlign: 'center' }}>
-                                <div style={paperStyle({
+                                <div data-memory-summary-part="icon" style={paperStyle({
                                     width: 54, height: 54, margin: '0 auto 12px', borderRadius: 18,
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     background: 'linear-gradient(135deg, rgba(113,133,106,0.16), rgba(220,229,205,0.28))',
                                     border: '1px solid rgba(113,133,106,0.2)', fontSize: 26,
                                 })}>🗂️</div>
-                                <div style={paperStyle({ fontSize: 10, fontWeight: 700, letterSpacing: '0.25em', textTransform: 'uppercase', color: '#71856a' })}>Manual Summary</div>
-                                <div style={paperStyle({ fontSize: 17, fontWeight: 800, color: '#0f172a', marginTop: 4 })}>手动总结完成</div>
+                                <div data-memory-summary-part="brand" style={paperStyle({ fontSize: 10, fontWeight: 700, letterSpacing: '0.25em', textTransform: 'uppercase', color: '#71856a' })}>Manual Summary</div>
+                                <div data-memory-summary-part="title" style={paperStyle({ fontSize: 17, fontWeight: 800, color: '#0f172a', marginTop: 4 })}>手动总结完成</div>
                                 <div style={paperStyle({ fontSize: 11, color: '#94a3b8', marginTop: 4 })}>
                                     新增 {rangeResultData.stored} 条 · 去重跳过 {rangeResultData.skipped} 条
                                     {rangeResultData.batches.length > 1 && ` · ${rangeResultData.batches.length} 批`}
@@ -4579,21 +4583,21 @@ create table if not exists memory_vectors (
                                     const meta = roomMeta[m.room] || { label: m.room, color: '#64748b' };
                                     const roomLabel = getRoomLabel(m.room as any, roomUserName) || meta.label;
                                     return (
-                                        <div key={i} style={paperStyle({
+                                        <div key={i} data-memory-summary-part="card" style={paperStyle({
                                             padding: 12, borderRadius: 16,
                                             background: 'rgba(255,255,255,0.75)', border: `1px solid ${meta.color}22`,
                                             boxShadow: `0 2px 8px ${meta.color}14`,
                                         })}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                                                <span style={paperStyle({ fontSize: 10, fontWeight: 600, padding: '1px 8px', borderRadius: 999, background: `${meta.color}18`, color: meta.color })}>{roomLabel}</span>
+                                                <span data-memory-summary-part="room" data-memory-room={m.room} style={paperStyle({ fontSize: 10, fontWeight: 600, padding: '1px 8px', borderRadius: 999, background: `${meta.color}18`, color: meta.color })}>{roomLabel}</span>
                                                 <span style={paperStyle({ fontSize: 10, color: '#94a3b8' })}>{m.mood}</span>
-                                                <span style={paperStyle({ fontSize: 10, fontWeight: 700, marginLeft: 'auto', color: '#f59e0b' })}>{'★'.repeat(Math.min(m.importance, 5))}</span>
+                                                <span data-memory-summary-part="star" style={paperStyle({ fontSize: 10, fontWeight: 700, marginLeft: 'auto', color: '#f59e0b' })}>{'★'.repeat(Math.min(m.importance, 5))}</span>
                                             </div>
                                             <div style={paperStyle({ fontSize: 12, color: '#334155', lineHeight: 1.6 })}>{m.content}</div>
                                             {m.tags.length > 0 && (
                                                 <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
                                                     {m.tags.map((t, j) => (
-                                                        <span key={j} style={paperStyle({ fontSize: 9, padding: '1px 6px', borderRadius: 999, background: 'rgba(148,163,184,0.15)', color: '#64748b' })}>{t}</span>
+                                                        <span key={j} data-memory-summary-part="tag" style={paperStyle({ fontSize: 9, padding: '1px 6px', borderRadius: 999, background: 'rgba(148,163,184,0.15)', color: '#64748b' })}>{t}</span>
                                                     ))}
                                                 </div>
                                             )}
@@ -4609,8 +4613,9 @@ create table if not exists memory_vectors (
 
                             <div style={{ padding: '8px 24px 22px' }}>
                                 <button
+                                    data-memory-summary-confirm="true"
                                     onClick={() => setRangeResultData(null)}
-                                    style={paperStyle({
+                                    style={paperStyle({)
                                         width: '100%', padding: '12px 0', borderRadius: 14, border: 'none',
                                         color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                                         background: 'linear-gradient(135deg, #71856a, #5f7559)',

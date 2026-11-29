@@ -2445,6 +2445,18 @@ export async function applyAssistantPostProcessing(
             setMessages(await replyStep(async () => DB.getRecentMessagesByCharId(char.id, 200)));
         }
     }
+    // A push may contain only a standalone <线上动描> block. Preserve it as an
+    // assistant row so MessageItem can render the action description even without text.
+    if (!actionClaimed && actionDescription && char.tavernImport && char.chatActionDescriptionEnabled) {
+        await replyStep(async () => persistMessage({
+            charId: char.id,
+            role: 'assistant',
+            type: 'text',
+            content: '',
+            metadata: { ...(mcdInheritMeta || {}) },
+        } as any));
+        setMessages(await replyStep(async () => DB.getRecentMessagesByCharId(char.id, 200)));
+    }
     if (pendingImage && char.chatImageGenerationEnabled) {
         try {
             const { resolveAutomaticImagePreset } = await import('./chatImageFaceRouting');

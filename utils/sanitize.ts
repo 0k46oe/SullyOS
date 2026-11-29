@@ -530,6 +530,12 @@ export function sanitizeIntoSegments(text: string): Segment[] {
     splitText: (plainText: string) => [plainText],
     protectedPatterns: [
       {
+        // Keep the whole action tag in one segment. If it is alone, Phase 3 carries it
+        // onto the adjacent text segment so the client can attach it to a visible bubble.
+        pattern: /<线上动描>[\s\S]*?<\/线上动描>/,
+        preview: (raw: string) => raw.replace(/^<线上动描>([\s\S]*?)<\/线上动描>$/, '$1').trim(),
+      },
+      {
         pattern: /\[html\][\s\S]*?\[\/html\]/i,
         preview: '[HTML 卡片]',
       },
@@ -589,11 +595,24 @@ export function sanitizeIntoSegments(text: string): Segment[] {
   // 所以攒着，拼到下一个文字段的 raw 开头，客户端照常解析。表情段不消费它：客户端那边
   // 表情气泡本来也不挂 replyTo，引用会继续顺延到后面的文字气泡。
   let pendingQuoteRaw = '';
+  let pendingActionRaw = '';
+  let pendingActionBanner = '';
+  const isStandaloneAction = (value: string) => /^<线上动描>[\s\S]*<\/线上动描>$/.test(value.trim());
   for (const rawChunk of rawChunks) {
     const soloMatch = rawChunk.trim().match(SOLO_RE);
     if (soloMatch) {
       const blk = atomBlocks[Number(soloMatch[1])];
-      if (blk) segments.push({ raw: blk.raw, sanitized: blk.sanitized });
+      if (blk && isStandaloneAction(blk.raw)) {
+        pendingActionRaw = [pendingActionRaw, blk.raw].filter(Boolean).join('\n');
+        pendingActionBanner = [pendingActionBanner, blk.sanitized].filter(Boolean).join('\n');
+      } else if (blk) {
+        segments.push({
+          raw: [pendingActionRaw, blk.raw].filter(Boolean).join('\n'),
+          sanitized: [pendingActionBanner, blk.sanitized].filter(Boolean).join('\n'),
+        });
+        pendingActionRaw = '';
+        pendingActionBanner = '';
+      }
       continue;
     }
     const parts = splitOnSendEmoji(rawChunk);
@@ -613,6 +632,11 @@ export function sanitizeIntoSegments(text: string): Segment[] {
       );
       rawText = rawText.trim();
       if (!rawText) continue;
+      if (isStandaloneAction(rawText)) {
+        pendingActionRaw = [pendingActionRaw, rawText].filter(Boolean).join('\n');
+        pendingActionBanner = [pendingActionBanner, sanitizeTextForBanner(rawText).trim()].filter(Boolean).join('\n');
+        continue;
+      }
       const sanitized = sanitizeTextForBanner(rawText).trim();
       if (!sanitized) {
         // 只有剥掉引用就空了的段才留着顺延；别的剥空成因（纯系统日志 leak 之类）照旧丢。
@@ -624,10 +648,25 @@ export function sanitizeIntoSegments(text: string): Segment[] {
       // 横幅数才等于气泡数。攒着的引用不消费，会继续顺延到后面真有正文的那一段。
       if (!stripAllDoubleBracketTags(sanitized).trim()) continue;
       segments.push({
-        raw: pendingQuoteRaw ? `${pendingQuoteRaw}${rawText}` : rawText,
-        sanitized,
+        raw: [pendingQuoteRaw, pendingActionRaw, rawText].filter(Boolean).join('\n'),
+        sanitized: [pendingActionBanner, sanitized].filter(Boolean).join('\n'),
       });
       pendingQuoteRaw = '';
+      pendingActionRaw = '';
+      pendingActionBanner = '';
+    }
+  }
+  // The model normally emits action first. If it emits it last, preserve it with
+  // the preceding text bubble rather than producing a notification-only segment.
+  if (pendingActionRaw) {
+    if (segments.length === 0) {
+      segments.push({ raw: pendingActionRaw, sanitized: pendingActionBanner });
+    } else {
+      const last = segments.length - 1;
+      segments[last] = {
+        raw: `${segments[last].raw}\n${pendingActionRaw}`,
+        sanitized: [segments[last].sanitized, pendingActionBanner].filter(Boolean).join('\n'),
+      };
     }
   }
   return segments;
@@ -646,6 +685,7 @@ function sanitizeTextForBanner(text: string): string {
   result = replaceHtmlBlocks(result);            // [html]...[/html] → [HTML 卡片]
   result = replaceTranslationForBanner(result);  // <翻译>...</翻译> → 原文
   result = replaceVoiceForBanner(result);        // <语音>...</语音> → 内部文字
+  result = result.replace(/<线上动描>([\s\S]*?)<\/线上动描>/g, '$1'); // 动描标签只给客户端后处理
   result = stripQuotes(result);                  // 引用 / 回复 → ''
   result = stripSystemLogLeak(result);           // [系统: 你向xx转账 1999] 等历史日志 leak → ''
   result = replaceEmojiReverseTag(result);       // [xxx 发送了表情包: yyy] → [表情：yyy]

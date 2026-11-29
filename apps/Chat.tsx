@@ -4025,9 +4025,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
              {/* 上游合并曾把另一套完整聊天舞台插进这里；只保留下面的本地舞台，避免消息列表和输入栏重复挂载。 */}
              {false && <>
              {/* 记忆整理结果 — 弹窗（高级感） */}
-             {memoryPalaceResult && (
+             {memoryPalaceResult && createPortal((
                  <div
-                     className="absolute inset-0 z-[200] flex items-center justify-center p-4 animate-fade-in"
+                     className="fixed inset-0 z-[200] flex items-center justify-center p-4 animate-fade-in"
                      style={{
                          pointerEvents: 'all',
                          background: 'rgba(15,23,42,0.55)',
@@ -4036,7 +4036,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                  >
                      <div
                          data-paper-ui="dialog"
-                         data-paper-dialog="memory-result"
+                         data-paper-dialog="memory-result" data-memory-summary-dialog="true" data-memory-summary-result="automatic"
                          role="dialog" aria-modal="true" aria-label="记忆整理完成"
                          className="w-full max-w-sm max-h-[82vh] overflow-hidden flex flex-col relative"
                          style={paperStyle({
@@ -4049,11 +4049,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                      >
                          <div
                              className="absolute top-0 left-0 right-0 h-[2px] pointer-events-none"
+                             data-memory-summary-part="rule"
                              style={paperStyle({ background: 'linear-gradient(90deg, transparent, #6366f1, #a5b4fc, #6366f1, transparent)' })}
                          />
                          <div className="px-6 pt-7 pb-4 text-center">
                              <div
-                                 data-paper-memory-surface="icon"
+                                 data-paper-memory-surface="icon" data-memory-summary-part="icon"
                                  className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-3"
                                  style={paperStyle({
                                      background: 'linear-gradient(135deg, rgba(99,102,241,0.12), rgba(129,140,248,0.06))',
@@ -4062,8 +4063,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                              >
                                  <span style={{ fontSize: 26 }}>🗂️</span>
                              </div>
-                             <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={paperStyle({ color: '#6366f1' })}>Memory Palace</div>
-                             <p className="text-[17px] font-bold mt-1" style={paperStyle({ color: '#0f172a' })}>记忆整理完成</p>
+                             <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={paperStyle({ color: '#6366f1' })} data-memory-summary-part="brand">Memory Palace</div>
+                             <p data-memory-summary-part="title" className="text-[17px] font-bold mt-1" style={paperStyle({ color: '#0f172a' })}>记忆整理完成</p>
                              <p className="text-[11px] text-slate-400 mt-1">
                                  新增 {memoryPalaceResult.stored} 条 · 去重跳过 {memoryPalaceResult.skipped} 条
                                  {memoryPalaceResult.batches.length > 1 && ` · ${memoryPalaceResult.batches.length} 批`}
@@ -4098,19 +4099,19 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                          })}
                                      >
                                          <div className="flex items-center gap-2 mb-1.5">
-                                             <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
+                                             <span data-memory-summary-part="room" className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
                                                  style={paperStyle({ background: `${meta.color}18`, color: meta.color })}
                                              >
                                                  {roomLabel}
                                              </span>
                                              <span className="text-[10px] text-slate-400">{m.mood}</span>
-                                             <span className="text-[10px] font-bold ml-auto" style={paperStyle({ color: '#f59e0b' })}>{'★'.repeat(Math.min(m.importance, 5))}</span>
+                                             <span data-memory-summary-part="star" className="text-[10px] font-bold ml-auto" style={paperStyle({ color: '#f59e0b' })}>{'★'.repeat(Math.min(m.importance, 5))}</span>
                                          </div>
                                          <p className="text-[12px] text-slate-700 leading-relaxed">{m.content}</p>
                                          {m.tags.length > 0 && (
                                              <div className="flex gap-1 mt-2 flex-wrap">
                                                  {m.tags.map((t, j) => (
-                                                     <span key={j} className="text-[9px] px-1.5 py-0.5 rounded-full"
+                                                     <span key={j} data-memory-summary-part="tag" className="text-[9px] px-1.5 py-0.5 rounded-full"
                                                          style={paperStyle({ background: 'rgba(148,163,184,0.15)', color: '#64748b' })}
                                                      >{t}</span>
                                                  ))}
@@ -4125,7 +4126,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                          </div>
                          <div className="px-6 pb-6 pt-2">
                              <button
-                                 data-paper-memory-action="confirm"
+                                 data-paper-memory-action="confirm" data-memory-summary-confirm="true"
                                  onClick={() => setMemoryPalaceResult(null)}
                                  className="w-full py-3 text-white text-[13px] font-bold rounded-2xl active:scale-[0.98] transition-transform"
                                  style={paperStyle({
@@ -4138,7 +4139,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                          </div>
                      </div>
                  </div>
-             )}
+             ), document.body)}
 
             <StreamingVoiceBar state={streamingVoice.state} onStop={stopStreamingVoice} />
             <div ref={scrollRef} onScroll={handleChatScroll} onClick={() => setShowPanel('none')} className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain pt-6 pb-6 no-scrollbar" style={{ backgroundImage: activeTheme.type === 'custom' && activeTheme.user.backgroundImage ? 'none' : undefined }}>
@@ -4480,9 +4481,9 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
              {/* .sully-chat-root 仅包裹聊天舞台；系统弹窗、迷你应用与底部面板挂载在舞台外，避免白框顶层颜色/字体规则向表单和对话框继承。 */}
 
             {/* 记忆整理结果 — 弹窗（高级感） */}
-            {memoryPalaceResult && (
+            {memoryPalaceResult && createPortal((
                 <div
-                    className="absolute inset-0 z-[200] flex items-center justify-center p-4 animate-fade-in"
+                    className="fixed inset-0 z-[200] flex items-center justify-center p-4 animate-fade-in"
                     style={{
                         pointerEvents: 'all',
                         background: 'rgba(15,23,42,0.55)',
@@ -4491,7 +4492,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 >
                     <div
                         data-paper-ui="dialog"
-                        data-paper-dialog="memory-result"
+                        data-paper-dialog="memory-result" data-memory-summary-dialog="true" data-memory-summary-result="automatic"
                         role="dialog" aria-modal="true" aria-label="记忆整理完成"
                         className="w-full max-w-sm max-h-[82vh] overflow-hidden flex flex-col relative text-slate-800"
                         style={paperStyle({
@@ -4504,11 +4505,12 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                     >
                         <div
                             className="absolute top-0 left-0 right-0 h-[2px] pointer-events-none"
+                             data-memory-summary-part="rule"
                             style={paperStyle({ background: 'linear-gradient(90deg, transparent, #6366f1, #a5b4fc, #6366f1, transparent)' })}
                         />
                         <div className="px-6 pt-7 pb-4 text-center">
                             <div
-                                data-paper-memory-surface="icon"
+                                data-paper-memory-surface="icon" data-memory-summary-part="icon"
                                 className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-3"
                                 style={paperStyle({
                                     background: 'linear-gradient(135deg, rgba(99,102,241,0.12), rgba(129,140,248,0.06))',
@@ -4517,8 +4519,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                             >
                                 <span style={{ fontSize: 26 }}>🗂️</span>
                             </div>
-                            <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={paperStyle({ color: '#6366f1' })}>Memory Palace</div>
-                            <p className="text-[17px] font-bold mt-1" style={paperStyle({ color: '#0f172a' })}>记忆整理完成</p>
+                            <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={paperStyle({ color: '#6366f1' })} data-memory-summary-part="brand">Memory Palace</div>
+                            <p data-memory-summary-part="title" className="text-[17px] font-bold mt-1" style={paperStyle({ color: '#0f172a' })}>记忆整理完成</p>
                             <p className="text-[11px] text-slate-400 mt-1">
                                 新增 {memoryPalaceResult.stored} 条 · 去重跳过 {memoryPalaceResult.skipped} 条
                                 {memoryPalaceResult.batches.length > 1 && ` · ${memoryPalaceResult.batches.length} 批`}
@@ -4553,19 +4555,19 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                         })}
                                     >
                                         <div className="flex items-center gap-2 mb-1.5">
-                                            <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
+                                            <span data-memory-summary-part="room" className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
                                                 style={paperStyle({ background: `${meta.color}18`, color: meta.color })}
                                             >
                                                 {roomLabel}
                                             </span>
                                             <span className="text-[10px] text-slate-400">{m.mood}</span>
-                                            <span className="text-[10px] font-bold ml-auto" style={paperStyle({ color: '#f59e0b' })}>{'★'.repeat(Math.min(m.importance, 5))}</span>
+                                            <span data-memory-summary-part="star" className="text-[10px] font-bold ml-auto" style={paperStyle({ color: '#f59e0b' })}>{'★'.repeat(Math.min(m.importance, 5))}</span>
                                         </div>
                                         <p className="text-[12px] text-slate-700 leading-relaxed">{m.content}</p>
                                         {m.tags.length > 0 && (
                                             <div className="flex gap-1 mt-2 flex-wrap">
                                                 {m.tags.map((t, j) => (
-                                                    <span key={j} className="text-[9px] px-1.5 py-0.5 rounded-full"
+                                                    <span key={j} data-memory-summary-part="tag" className="text-[9px] px-1.5 py-0.5 rounded-full"
                                                         style={paperStyle({ background: 'rgba(148,163,184,0.15)', color: '#64748b' })}
                                                     >{t}</span>
                                                 ))}
@@ -4580,7 +4582,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                         </div>
                         <div className="px-6 pb-6 pt-2">
                             <button
-                                data-paper-memory-action="confirm"
+                                data-paper-memory-action="confirm" data-memory-summary-confirm="true"
                                 onClick={() => setMemoryPalaceResult(null)}
                                 className="w-full py-3 text-white text-[13px] font-bold rounded-2xl active:scale-[0.98] transition-transform"
                                 style={paperStyle({
@@ -4593,7 +4595,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                         </div>
                     </div>
                 </div>
-            )}
+            ), document.body)}
 
             {showHistoryCleanup && <ChatHistoryCleanupModal key={`history-cleanup:${char.id}`} character={char} onClose={() => setShowHistoryCleanup(false)} onDeleted={handleHistoryCleanupDone} />}
             {stickerManagerOpen && !homePhone && <StickerLibrary key={`sticker-library:${char.id}`} emojis={emojis} groups={categories}
@@ -4792,9 +4794,10 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 if (r.disappointed.length) groups.push({ key: 'disappointed', label: '期盼落空', icon: '🍂', accent: '#94a3b8', items: r.disappointed.map(e => ({ content: e.content })) });
                 if (r.faded.length) groups.push({ key: 'faded', label: '淡忘', icon: '🌫️', accent: '#cbd5e1', items: r.faded.map(e => ({ content: e.content })) });
                 if (groups.length === 0) return null;
-                return (
+                return createPortal(
                     <div
-                        className="absolute inset-0 z-[200] flex items-center justify-center p-4 animate-fade-in"
+                        data-memory-summary-dialog="true"
+                        className="fixed inset-0 z-[200] flex items-center justify-center p-4 animate-fade-in"
                         style={{
                             background: 'radial-gradient(ellipse at top, rgba(16,185,129,0.18), rgba(0,0,0,0.55))',
                             backdropFilter: 'blur(10px)',
@@ -4803,6 +4806,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                         onClick={() => setLastDigestResult(null)}
                     >
                         <div
+                            data-paper-ui="dialog" data-memory-summary-result="cognitive"
                             className="w-full max-w-sm max-h-[85vh] overflow-hidden flex flex-col relative text-slate-800"
                             style={{
                                 background: 'linear-gradient(160deg, rgba(255,255,255,0.98) 0%, rgba(240,253,250,0.96) 100%)',
@@ -4815,12 +4819,14 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                             {/* 顶部光晕条 */}
                             <div
                                 className="absolute top-0 left-0 right-0 h-1 pointer-events-none"
+                                data-memory-summary-part="rule"
                                 style={{ background: 'linear-gradient(90deg, transparent, #10b981, #6ee7b7, #10b981, transparent)' }}
                             />
                             {/* 头部 */}
                             <div className="px-6 pt-7 pb-4 text-center">
                                 <div
                                     className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-3"
+                                    data-memory-summary-part="icon"
                                     style={{
                                         background: 'linear-gradient(135deg, rgba(16,185,129,0.15), rgba(52,211,153,0.08))',
                                         boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.9), 0 4px 16px rgba(16,185,129,0.2)',
@@ -4828,8 +4834,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                 >
                                     <span style={{ fontSize: 28 }}>🧠</span>
                                 </div>
-                                <div className="text-[11px] tracking-[0.2em] uppercase font-semibold" style={{ color: '#059669' }}>Cognitive Digest</div>
-                                <div className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>{char.name} 完成了一次认知消化</div>
+                                <div data-memory-summary-part="brand" className="text-[11px] tracking-[0.2em] uppercase font-semibold" style={{ color: '#059669' }}>Cognitive Digest</div>
+                                <div data-memory-summary-part="title" className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>{char.name} 完成了一次认知消化</div>
                                 <div className="text-[11px] text-slate-400 mt-1">内心整理 · {groups.reduce((s, g) => s + g.items.length, 0)} 项变化</div>
                             </div>
 
@@ -4837,6 +4843,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                             <div className="flex-1 overflow-y-auto px-5 pb-4 space-y-3 no-scrollbar">
                                 {groups.map(g => (
                                     <div key={g.key}
+                                        data-memory-summary-part="card"
                                         className="rounded-2xl overflow-hidden"
                                         style={{
                                             background: 'rgba(255,255,255,0.7)',
@@ -4845,20 +4852,21 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                         }}
                                     >
                                         <div className="px-4 py-2.5 flex items-center gap-2"
+                                            data-memory-summary-part="accent-surface"
                                             style={{ background: `linear-gradient(90deg, ${g.accent}18, transparent)` }}
                                         >
                                             <span style={{ fontSize: 14 }}>{g.icon}</span>
-                                            <span className="text-[12px] font-bold" style={{ color: g.accent }}>{g.label}</span>
-                                            <span className="text-[10px] font-bold ml-auto px-1.5 py-0.5 rounded-full"
+                                            <span data-memory-summary-part="accent" className="text-[12px] font-bold" style={{ color: g.accent }}>{g.label}</span>
+                                            <span data-memory-summary-part="tag" className="text-[10px] font-bold ml-auto px-1.5 py-0.5 rounded-full"
                                                 style={{ background: `${g.accent}22`, color: g.accent }}
                                             >{g.items.length}</span>
                                         </div>
                                         <div className="px-4 py-2 space-y-1.5">
                                             {g.items.slice(0, 3).map((it, i) => (
                                                 <div key={i} className="text-[12px] leading-relaxed text-slate-700 flex gap-2">
-                                                    <span className="shrink-0 mt-[7px] w-1 h-1 rounded-full" style={{ background: g.accent }} />
+                                                    <span data-memory-summary-part="accent-dot" className="shrink-0 mt-[7px] w-1 h-1 rounded-full" style={{ background: g.accent }} />
                                                     <span className="flex-1">
-                                                        {it.sub && <span className="text-[10px] font-semibold mr-1.5 px-1.5 py-0.5 rounded" style={{ background: `${g.accent}18`, color: g.accent }}>{it.sub}</span>}
+                                                        {it.sub && <span data-memory-summary-part="tag" className="text-[10px] font-semibold mr-1.5 px-1.5 py-0.5 rounded" style={{ background: `${g.accent}18`, color: g.accent }}>{it.sub}</span>}
                                                         <span>{it.content.length > 80 ? it.content.slice(0, 80) + '…' : it.content}</span>
                                                     </span>
                                                 </div>
@@ -4874,6 +4882,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                             {/* 确认按钮 */}
                             <div className="px-6 pb-6 pt-2">
                                 <button
+                                    data-memory-summary-confirm="true"
                                     onClick={() => setLastDigestResult(null)}
                                     className="w-full py-3 text-white text-[13px] font-bold rounded-2xl active:scale-[0.98] transition-transform"
                                     style={{
@@ -4885,7 +4894,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                 </button>
                             </div>
                         </div>
-                    </div>
+                    </div>,
+                    document.body,
                 );
             })()}
 

@@ -832,17 +832,17 @@ const ChatModals: React.FC<ChatModalsProps> = ({
                 isOpen={modalType === 'memory-vectorize-result'}
                 title="记忆处理完成"
                 onClose={() => { setModalType('none'); }}
-                footer={<button type="button" onClick={() => setModalType('none')} className="w-full py-3 rounded-2xl bg-emerald-500 text-white font-bold">知道了</button>}
+                footer={<button type="button" data-memory-summary-confirm="true" onClick={() => setModalType('none')} className="w-full py-3 rounded-2xl bg-emerald-500 text-white font-bold">知道了</button>}
             >
-                <div className="space-y-3">
-                    <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 text-center">
+                <div data-memory-summary-dialog="true" data-memory-summary-result="manual-vectorize" className="space-y-3">
+                    <div data-memory-summary-part="card" className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 text-center">
                         <div className="text-2xl mb-1">✓</div>
                         <p className="text-sm font-bold text-emerald-800">当前聊天的记忆处理边界已同步</p>
                         <p className="text-[11px] text-emerald-700/70 mt-1">
                             处理 {vectorizeResult?.processedMessages || 0} 条内容 · 新增 {vectorizeResult?.storedMemories || 0} 条长期记忆
                         </p>
                     </div>
-                    <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600 leading-relaxed">
+                    <div data-memory-summary-part="card" className="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600 leading-relaxed">
                         {(vectorizeResult?.retainedMessages || 0) > 0
                             ? <>最近 <b>{vectorizeResult?.retainedMessages}</b> 条原文会继续注入聊天上下文；更早的已处理原文不再重复注入。</>
                             : <>已处理原文不会再直接注入聊天上下文，更早内容改由记忆宫殿按需召回。</>}

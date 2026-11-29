@@ -4,6 +4,7 @@ import { listUserSpaces } from './userSpaces';
 import { recordDiagnosticInbox } from './amsgReproductionStore';
 import { createReplyRun, isReplyStopped, withReplyCancellation, type ReplyRun } from './chatReplyCancellation';
 import { loadCharacterContextMessages } from './chatContextRange';
+import { resolveCharacterUserProfile } from './characterUserProfile';
 import { ActiveMsg2InboxMessage, ActiveMsg2TaskRecord, APIConfig, RealtimeConfig, UserProfile } from '../types';
 import { DB } from './db';
 import { ChatPrompts } from './chatPrompts';
@@ -608,8 +609,10 @@ const processInboxMessageWithPostProcessing = async (
   // 这是不是一次重试？是的话先清掉上次的半成品，并决定副作用要不要再跑一遍。
   const { replayDirectives } = await replyStep(async () => prepareInboxRetry(message));
 
-  const userProfile: UserProfile = (await replyStep(async () => DB.getUserProfile()))
+  const globalUserProfile: UserProfile = (await replyStep(async () => DB.getUserProfile()))
     ?? { name: 'User', avatar: '', bio: '' };
+  // Push-tail memory extraction must use the same per-character identity as local chat.
+  const userProfile = resolveCharacterUserProfile(globalUserProfile, char);
   // 按角色可见性过滤表情包：后处理落库时靠 emojis.find(e => e.name === name) 反查 URL，
   // 若传全量表情，名字冲突时会把 A 的 [[SEND_EMOJI: x]] 匹配到 B 名下的同名表情，导致
   // A 发出绑定给 B 的表情包。本地聊天路径喂的是 aiVisibleEmojis（已过滤），主动消息路径
