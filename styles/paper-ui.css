@@ -233,7 +233,9 @@ html[data-paper-ui-style="sage-cream"] [data-memory-summary-result] [data-memory
 html[data-paper-ui-style="sage-cream"] [data-memory-summary-result] [data-memory-summary-part="star"] {
   color: var(--sp-yellow-ink) !important;
 }
-html[data-paper-ui-style="sage-cream"] [data-memory-summary-result] [data-memory-summary-part="accent"],
+html[data-paper-ui-style="sage-cream"] [data-memory-summary-result] [data-memory-summary-part="accent"] {
+  color: var(--sp-green-ink) !important;
+}
 html[data-paper-ui-style="sage-cream"] [data-memory-summary-result] [data-memory-summary-part="accent-dot"] {
   color: var(--sp-green-ink) !important;
   background-color: var(--sp-active) !important;
