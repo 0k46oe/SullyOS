@@ -4087,7 +4087,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                      windowsill: { label: '窗台', color: '#14b8a6' },
                                  };
                                  const meta = roomMeta[m.room] || { label: m.room, color: '#64748b' };
-                                 const roomLabel = getRoomLabel(m.room as any, userProfile?.name) || meta.label;
+                                 const roomLabel = getRoomLabel(m.room as any, chatUserProfile?.name) || meta.label;
                                  return (
                                      <div
                                          key={i}
@@ -4543,7 +4543,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                                     windowsill: { label: '窗台', color: '#14b8a6' },
                                 };
                                 const meta = roomMeta[m.room] || { label: m.room, color: '#64748b' };
-                                const roomLabel = getRoomLabel(m.room as any, userProfile?.name) || meta.label;
+                                const roomLabel = getRoomLabel(m.room as any, chatUserProfile?.name) || meta.label;
                                 return (
                                     <div
                                         key={i}
