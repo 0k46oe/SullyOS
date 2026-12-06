@@ -2080,7 +2080,7 @@ export default function MemoryPalaceApp() {
         try {
             const { processMessageRange } = await import('../utils/memoryPalace/pipeline');
             const r = await processMessageRange(
-                char.id, char.name, emb, llm, lo, hi, userProfile?.name || '',
+                char.id, char.name, emb, llm, lo, hi, roomUserName || '',
                 (s) => setRangeProgress(s),
             );
             if (r.error === 'lock') {
