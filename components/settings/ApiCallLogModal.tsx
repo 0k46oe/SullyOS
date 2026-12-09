@@ -26,6 +26,7 @@ import { formatAnthropicCacheDiagnostic } from '../../utils/anthropicPromptCache
 interface ApiCallLogModalProps {
     isOpen: boolean;
     onClose: () => void;
+    embedded?: boolean;
 }
 
 /** 把时间戳格式化成「今天 14:03:21 / 昨天 09:12 / 06-04 22:08」这种好扫的形态。 */
@@ -45,7 +46,7 @@ function formatTime(ts: number): { day: string; time: string } {
     return { day, time };
 }
 
-const ApiCallLogModal: React.FC<ApiCallLogModalProps> = ({ isOpen, onClose }) => {
+const ApiCallLogModal: React.FC<ApiCallLogModalProps> = ({ isOpen, onClose, embedded = false }) => {
     const [entries, setEntries] = useState<ApiCallLogEntry[]>([]);
     const [loading, setLoading] = useState(false);
     const [showHelp, setShowHelp] = useState(false);
@@ -117,6 +118,7 @@ const ApiCallLogModal: React.FC<ApiCallLogModalProps> = ({ isOpen, onClose }) =>
             isOpen={isOpen}
             title="API 调用记录"
             onClose={onClose}
+            embedded={embedded}
             footer={
                 <div className="flex gap-2 w-full">
                     <button
