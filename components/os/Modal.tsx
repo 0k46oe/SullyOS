@@ -7,10 +7,19 @@ interface ModalProps {
     onClose: () => void;
     children: React.ReactNode;
     footer?: React.ReactNode;
+    embedded?: boolean;
 }
 
-const Modal: React.FC<ModalProps> = ({ isOpen, title, onClose, children, footer }) => {
+const Modal: React.FC<ModalProps> = ({ isOpen, title, onClose, children, footer, embedded = false }) => {
     if (!isOpen) return null;
+
+    if (embedded) return (
+        <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-slate-600 tracking-wider">{title}</h3>
+            <div>{children}</div>
+            {footer && <div className="flex gap-2 w-full pt-2">{footer}</div>}
+        </section>
+    );
 
     return (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center p-6 animate-fade-in" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 1rem)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 1rem)', maxHeight: 'var(--visual-viewport-height, 100dvh)' }}>
