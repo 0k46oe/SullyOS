@@ -1641,7 +1641,7 @@ export const useChatAI = ({
                         signal: replyRun.signal,
                         method: 'POST', headers,
                         body: JSON.stringify(followBody)
-                    }));
+                    }, 2, 0, { appName: '消息', charId: char.id, charName: char.name, purpose: '主动消息排程后回复' }));
                     updateTokenUsage(data, historyMsgCount, `mcd-propose-${it + 1}`);
                     // 第二轮跳过 (我们已经禁用了 tools)
                     if (!data.choices?.[0]?.message?.tool_calls?.length) break;
@@ -1770,6 +1770,8 @@ export const useChatAI = ({
                 let lastMcpCallSignature: string | null = null;
                 const amsg2Stall = createAmsg2StallTracker();
                 let amsg2ToolRounds = 0;
+                // 本机主动消息工具调用痕迹：沿用云端 amsgToolTrace 的数据形状。
+                const localAmsgToolCounts = new Map<string, number>();
                 let wrapUpKind: 'none' | 'hard-limit' | 'stalled' | 'amsg2-stalled' = 'none';
                 for (let it = 0; it < MAX_LOOPS; it++) {
                     const toolCalls = normalizeToolCallsForCompat(
@@ -1836,6 +1838,7 @@ export const useChatAI = ({
                         // 主动消息 2.0 工具
                         if (AMSG2_TOOL_NAMES.has(fname)) {
                             amsg2Outcomes.push(await replyStep(async () => runAmsg2ToolCall(tc, fname, args, loopMessages, it)));
+                            localAmsgToolCounts.set(fname, (localAmsgToolCounts.get(fname) ?? 0) + 1);
                             continue;
                         }
                         // 只开了 MCP 没开瑞幸时, 幻觉出的未知工具名直接回错误让模型自我纠正
@@ -1958,7 +1961,7 @@ export const useChatAI = ({
                         signal: replyRun.signal,
                         method: 'POST', headers,
                         body: JSON.stringify(rescueBody),
-                    }));
+                    }, 2, 0, { appName: '消息', charId: char.id, charName: char.name, purpose: '主动消息排程后回复' }));
                     updateTokenUsage(data, historyMsgCount, 'amsg2-empty-rescue');
                 }
                 if (amsg2ToolRounds > 0) {
@@ -2142,7 +2145,12 @@ export const useChatAI = ({
                 fullMessages,
                 initialData: data,
                 historyMsgCount,
-                mcdInheritMeta,
+                mcdInheritMeta: {
+                    ...(mcdInheritMeta || {}),
+                    ...(localAmsgToolCounts.size > 0 ? {
+                        amsgToolTrace: [...localAmsgToolCounts].map(([name, count]) => ({ name, count })),
+                    } : {}),
+                },
                 xhsCaches,
                 api: {
                     baseUrl,
