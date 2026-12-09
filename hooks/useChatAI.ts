@@ -1753,6 +1753,9 @@ export const useChatAI = ({
                 }
             }
 
+            // 本机主动消息工具调用痕迹在工具循环与最终消息落库之间共享。
+            const localAmsgToolCounts = new Map<string, number>();
+
             // 3.6 客户端工具循环 —— 两类共用一个循环骨架:
             //     · 瑞幸聊天点单: 真实 8 工具 (queryShopList → searchProductForMcp →
             //       switchProduct → previewOrder)。结果落 luckin_card; previewOrder 落"结账卡"(可改量+扫码付);
@@ -1770,8 +1773,6 @@ export const useChatAI = ({
                 let lastMcpCallSignature: string | null = null;
                 const amsg2Stall = createAmsg2StallTracker();
                 let amsg2ToolRounds = 0;
-                // 本机主动消息工具调用痕迹：沿用云端 amsgToolTrace 的数据形状。
-                const localAmsgToolCounts = new Map<string, number>();
                 let wrapUpKind: 'none' | 'hard-limit' | 'stalled' | 'amsg2-stalled' = 'none';
                 for (let it = 0; it < MAX_LOOPS; it++) {
                     const toolCalls = normalizeToolCallsForCompat(
