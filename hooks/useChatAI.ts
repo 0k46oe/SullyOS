@@ -713,6 +713,8 @@ export const useChatAI = ({
         let friendFeedMainTask: Awaited<ReturnType<typeof prepareFriendFeedMainTask>>;
         // amsg2 工具在三个工具循环（麦当劳 / 瑞幸 / 通用）里都可能出现，执行方式完全一样，
         // 只有各自的 loopMessages 不同。
+        // 本机主动消息工具调用痕迹，跨不同客户端工具循环共享。
+        const localAmsgToolCounts = new Map<string, number>();
         const runAmsg2ToolCall = async (
             tc: any, fname: string, args: any, loopMessages: any[], round: number,
         ): Promise<Amsg2ToolOutcome> => {
@@ -722,6 +724,7 @@ export const useChatAI = ({
                 (amsg2Session.getConfig()?.tasks ?? []).map((t) => t.taskUuid),
             );
             const { text: result, outcome } = await replyStep(() => executeAmsg2ToolWithOutcome(fname, args, amsg2Session));
+            localAmsgToolCounts.set(fname, (localAmsgToolCounts.get(fname) ?? 0) + 1);
             // 本地这条路的每次排程都留一条 trace（调试面板 → amsg2 观察窗能看、能导出）：
             // 打回全在浏览器里判，请求到不了 worker，不记这一笔的话事后什么都查不到。
             // 只记工具名和结局枚举，不带参数和聊天内容。
@@ -1753,9 +1756,6 @@ export const useChatAI = ({
                 }
             }
 
-            // 本机主动消息工具调用痕迹在工具循环与最终消息落库之间共享。
-            const localAmsgToolCounts = new Map<string, number>();
-
             // 3.6 客户端工具循环 —— 两类共用一个循环骨架:
             //     · 瑞幸聊天点单: 真实 8 工具 (queryShopList → searchProductForMcp →
             //       switchProduct → previewOrder)。结果落 luckin_card; previewOrder 落"结账卡"(可改量+扫码付);
@@ -1839,7 +1839,6 @@ export const useChatAI = ({
                         // 主动消息 2.0 工具
                         if (AMSG2_TOOL_NAMES.has(fname)) {
                             amsg2Outcomes.push(await replyStep(async () => runAmsg2ToolCall(tc, fname, args, loopMessages, it)));
-                            localAmsgToolCounts.set(fname, (localAmsgToolCounts.get(fname) ?? 0) + 1);
                             continue;
                         }
                         // 只开了 MCP 没开瑞幸时, 幻觉出的未知工具名直接回错误让模型自我纠正
