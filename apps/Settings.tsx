@@ -530,7 +530,7 @@ const Settings: React.FC = () => {
   } = useOS();
 
   const [backupTab, setBackupTab] = useState<'local' | 'cloud'>(() => cloudBackupConfig.enabled ? 'cloud' : 'local');
-  const [apiTab, setApiTab] = useState<'chat' | 'vision' | 'image'>('chat');
+  const [apiTab, setApiTab] = useState<'chat' | 'vision' | 'image' | 'logs'>('chat');
   const [voiceTab, setVoiceTab] = useState<'voice' | 'song'>('voice');
   const [extensionTab, setExtensionTab] = useState<'realtime' | 'mcp'>('realtime');
   
@@ -626,7 +626,6 @@ const Settings: React.FC = () => {
   /** 云端没清干净时停在这里：本地还一个字节都没动，等用户决定重试还是照样重置。 */
   const [resetCloudFailure, setResetCloudFailure] = useState<{ workerUrl: string; detail: string } | null>(null);
   const [showPresetModal, setShowPresetModal] = useState(false);
-  const [showApiCallLog, setShowApiCallLog] = useState(false);
   const [holidaySettingsFocus] = useState(hasHolidaySettingsRequest);
   useEffect(() => { if (holidaySettingsFocus) consumeHolidaySettings(); }, [holidaySettingsFocus]);
   const [showRealtimeModal, setShowRealtimeModal] = useState(holidaySettingsFocus);
@@ -2684,7 +2683,7 @@ const Settings: React.FC = () => {
             }
         >
             <SettingsTabs prefix="settings-api" label="API 类型" selected={apiTab} onSelect={setApiTab}
-                tabs={[{ id: 'chat', label: '对话' }, { id: 'vision', label: apiConfig.visionApi?.enabled ? '识图 · 已接入' : '识图 · 未接入' }, { id: 'image', label: '聊天生图' }]}
+                tabs={[{ id: 'chat', label: '对话' }, { id: 'vision', label: apiConfig.visionApi?.enabled ? '识图 · 已接入' : '识图 · 未接入' }, { id: 'image', label: '聊天生图' }, { id: 'logs', label: 'API 调用记录' }]}
                 panels={{ chat: <>
             {/* Presets List */}
             {apiPresets.length > 0 && (
@@ -2928,26 +2927,8 @@ const Settings: React.FC = () => {
             </>, image: <>
                 <ImageGenerationSettings value={localImageGeneration} onChange={setLocalImageGeneration} />
                 <button type="button" onClick={handleSaveOtherApis} className="mt-3 w-full rounded-xl bg-primary p-3 text-white text-sm">{otherStatusMsg || '保存生图与其他 API'}</button>
-            </> }} />
-        {/* API 调用记录入口 — 点开看最近 5 天各 App / 角色 / 用途的调用明细 */}
-        <button
-            type="button"
-            onClick={() => setShowApiCallLog(true)}
-            className="mt-4 w-full rounded-xl border border-slate-200 px-3.5 py-3 flex items-center gap-3 active:scale-[0.99] transition-transform text-left"
-        >
-            <div className="p-2 bg-sky-100/60 rounded-xl text-sky-600 shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
-                </svg>
-            </div>
-            <div className="flex-1 min-w-0">
-                <h2 className="text-sm font-semibold text-slate-600 tracking-wider">API 调用记录</h2>
-                <p className="text-[11px] text-slate-400 mt-0.5">最近 5 天：时间 · 哪个 API · 哪个 App · 哪个角色 · 用途</p>
-            </div>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-slate-300 shrink-0">
-                <path fillRule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clipRule="evenodd" />
-            </svg>
-        </button>
+            </>, logs: <ApiCallLogModal isOpen={apiTab === 'logs'} onClose={() => setApiTab('chat')} embedded /> }} />
+
 
         </SettingsSection>
 
@@ -4104,9 +4085,6 @@ const Settings: React.FC = () => {
             );
         })()}
       </Modal>
-
-      {/* API 调用记录页面 */}
-      <ApiCallLogModal isOpen={showApiCallLog} onClose={() => setShowApiCallLog(false)} />
 
       {/* Preset Name Modal */}
       <Modal isOpen={showPresetModal} title="新建预设" onClose={() => setShowPresetModal(false)} footer={<button onClick={handleSavePreset} className="w-full py-3 bg-primary text-white font-bold rounded-2xl">新建</button>}>
