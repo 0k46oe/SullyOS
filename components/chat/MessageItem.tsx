@@ -1851,7 +1851,7 @@ const MessageItem = React.memo(({
     const commonLayout = (content: React.ReactNode) => (
         <>
         {timeDividerNode}
-            {!isUser && m.metadata?.chatActionDescription && <div className="sully-chat-action-description w-full px-6 py-2 text-center text-xs leading-relaxed text-slate-500 whitespace-pre-wrap"><span aria-hidden="true" className="float-left w-[1em] h-[1.625em]" /><span aria-hidden="true" className="float-right w-[1em] h-[1.625em]" />{String(m.metadata.chatActionDescription)}</div>}
+            {!isUser && m.metadata?.chatActionDescription && <div className="sully-chat-action-description w-full px-6 py-2 text-center text-xs leading-relaxed text-slate-500 whitespace-pre-wrap"><span aria-hidden="true" className="float-left w-[1em] h-[1em]" /><span aria-hidden="true" className="float-right w-[1em] h-[1em]" />{String(m.metadata.chatActionDescription)}</div>}
             {centerModules && thinkingChainNode && (
                 <div className="px-3 flex justify-center">
                     <div className="w-[72%] max-w-[72%]">{thinkingChainNode}</div>
