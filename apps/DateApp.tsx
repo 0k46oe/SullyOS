@@ -171,6 +171,10 @@ const DateApp: React.FC = () => {
     const [editContent, setEditContent] = useState('');
 
     const char = characters.find(c => c.id === activeCharacterId);
+    const characterUserProfile = useMemo(
+        () => resolveCharacterUserProfile(userProfile, char),
+        [userProfile, char],
+    );
     const activeGenerations = React.useSyncExternalStore(meetingGeneration.subscribe, meetingGeneration.getSnapshot, meetingGeneration.getSnapshot);
     const sessionGenerating = activeGenerations.some(job => job.key === `date:${activeCharacterId}:${encounterIdRef.current}`);
     useEffect(() => {
@@ -494,7 +498,7 @@ const DateApp: React.FC = () => {
                 charForHook.name,
                 mpEmb,
                 mpLLM,
-                userProfile?.name || '',
+                characterUserProfile?.name || '',
                 false,
                 (stage) => setMemoryPalaceStatus(stage),
             );
@@ -512,7 +516,7 @@ const DateApp: React.FC = () => {
             if (shouldAutoDigest) {
                 setMemoryPalaceStatus(`${charForHook.name}闭上眼睛，开始整理内心…`);
                 const persona = [liveAfter.systemPrompt || '', liveAfter.worldview || ''].filter(Boolean).join('\n');
-                await runCognitiveDigestion(charForHook.id, charForHook.name, persona, mpLLM, false, userProfile?.name, mpEmb);
+                await runCognitiveDigestion(charForHook.id, charForHook.name, persona, mpLLM, false, characterUserProfile?.name, mpEmb);
             }
         } catch (e: any) {
             console.error('❌ [DateApp MemoryPalace] 后台处理异常:', e?.message || e);
@@ -524,7 +528,7 @@ const DateApp: React.FC = () => {
             }
             setMemoryPalaceStatus('');
         }
-    }, [memoryPalaceConfig, apiConfig, userProfile?.name, updateCharacter, addToast]);
+    }, [memoryPalaceConfig, apiConfig, characterUserProfile?.name, updateCharacter, addToast]);
 
     // --- Session API Logic ---
     const handleSendMessage = async (text: string, kind?: 'continue'): Promise<string> => {
@@ -1336,7 +1340,7 @@ const DateApp: React.FC = () => {
                     </div>
                 )}
 
-                {/* 记忆整理结果 — 弹窗 */}
+                {/* 记忆整理结果 — 跟随系统当前主题，并使用当前角色的独立用户身份 */}
                 {memoryPalaceResult && (
                     <div
                         className="absolute inset-0 z-[200] flex items-center justify-center p-4 animate-fade-in"
@@ -1346,30 +1350,33 @@ const DateApp: React.FC = () => {
                         <div
                             className="w-full max-w-sm max-h-[82vh] overflow-hidden flex flex-col relative"
                             style={{
-                                background: 'linear-gradient(160deg, #ffffff 0%, #f8fafc 100%)',
+                                '--memory-accent': `hsl(${theme.hue ?? 245}, ${theme.saturation ?? 25}%, ${theme.lightness ?? 65}%)`,
+                                '--memory-tint': `hsl(${theme.hue ?? 245}, ${Math.min(theme.saturation ?? 25, 38)}%, 97%)`,
+                                '--memory-ink': `hsl(${theme.hue ?? 245}, 18%, 22%)`,
+                                background: 'linear-gradient(160deg, var(--memory-tint), #ffffff)',
                                 borderRadius: 28,
-                                border: '1px solid rgba(148,163,184,0.18)',
+                                border: '1px solid color-mix(in srgb, var(--memory-accent) 20%, transparent)',
                                 boxShadow: '0 20px 50px -20px rgba(15,23,42,0.35)',
-                            }}
+                            } as React.CSSProperties}
                             onClick={(e) => e.stopPropagation()}
                         >
                             <div
                                 className="absolute top-0 left-0 right-0 h-[2px] pointer-events-none"
-                                style={{ background: 'linear-gradient(90deg, transparent, #6366f1, #a5b4fc, #6366f1, transparent)' }}
+                                style={{ background: 'linear-gradient(90deg, transparent, var(--memory-accent), color-mix(in srgb, var(--memory-accent) 45%, white), var(--memory-accent), transparent)' }}
                             />
                             <div className="px-6 pt-7 pb-4 text-center">
                                 <div
                                     className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-3"
                                     style={{
-                                        background: 'linear-gradient(135deg, rgba(99,102,241,0.12), rgba(129,140,248,0.06))',
-                                        border: '1px solid rgba(99,102,241,0.15)',
+                                        background: 'color-mix(in srgb, var(--memory-accent) 11%, white)',
+                                        border: '1px solid color-mix(in srgb, var(--memory-accent) 20%, transparent)',
                                     }}
                                 >
                                     <span style={{ fontSize: 26 }}>🗂️</span>
                                 </div>
-                                <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={{ color: '#6366f1' }}>Memory Palace</div>
-                                <p className="text-[17px] font-bold mt-1" style={{ color: '#0f172a' }}>记忆整理完成</p>
-                                <p className="text-[11px] text-slate-400 mt-1">
+                                <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={{ color: 'var(--memory-accent)' }}>Memory Palace</div>
+                                <p className="text-[17px] font-bold mt-1" style={{ color: 'var(--memory-ink)' }}>记忆整理完成</p>
+                                <p className="text-[11px] text-slate-500 mt-1">
                                     新增 {memoryPalaceResult.stored} 条 · 去重跳过 {memoryPalaceResult.skipped} 条
                                     {memoryPalaceResult.batches.length > 1 && ` · ${memoryPalaceResult.batches.length} 批`}
                                 </p>
@@ -1381,42 +1388,45 @@ const DateApp: React.FC = () => {
                             </div>
                             <div className="flex-1 overflow-y-auto px-5 pb-4 space-y-2 no-scrollbar">
                                 {memoryPalaceResult.memories.map((m, i) => {
-                                    const roomMeta: Record<string, { label: string; color: string }> = {
-                                        living_room: { label: '客厅', color: '#f59e0b' },
-                                        bedroom: { label: '卧室', color: '#8b5cf6' },
-                                        study: { label: '书房', color: '#0ea5e9' },
-                                        user_room: { label: '用户房间', color: '#ec4899' },
-                                        self_room: { label: '自我房间', color: '#10b981' },
-                                        attic: { label: '阁楼', color: '#6366f1' },
-                                        windowsill: { label: '窗台', color: '#14b8a6' },
+                                    const roomMeta: Record<string, { label: string }> = {
+                                        living_room: { label: '客厅' },
+                                        bedroom: { label: '卧室' },
+                                        study: { label: '书房' },
+                                        user_room: { label: '用户房间' },
+                                        self_room: { label: '自我房间' },
+                                        attic: { label: '阁楼' },
+                                        windowsill: { label: '窗台' },
                                     };
-                                    const meta = roomMeta[m.room] || { label: m.room, color: '#64748b' };
-                                    const roomLabel = getRoomLabel(m.room as any, userProfile?.name) || meta.label;
+                                    const meta = roomMeta[m.room] || { label: m.room };
+                                    const roomLabel = getRoomLabel(m.room as any, characterUserProfile?.name) || meta.label;
                                     return (
                                         <div
                                             key={i}
                                             className="p-3 rounded-2xl"
                                             style={{
-                                                background: 'rgba(255,255,255,0.75)',
-                                                border: `1px solid ${meta.color}22`,
-                                                boxShadow: `0 2px 8px ${meta.color}14, inset 0 1px 0 rgba(255,255,255,0.8)`,
+                                                background: 'color-mix(in srgb, var(--memory-accent) 5%, white)',
+                                                border: '1px solid color-mix(in srgb, var(--memory-accent) 18%, transparent)',
+                                                boxShadow: '0 2px 8px color-mix(in srgb, var(--memory-accent) 7%, transparent), inset 0 1px 0 rgba(255,255,255,0.8)',
                                             }}
                                         >
                                             <div className="flex items-center gap-2 mb-1.5">
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
-                                                    style={{ background: `${meta.color}18`, color: meta.color }}
+                                                <span
+                                                    className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
+                                                    style={{ background: 'color-mix(in srgb, var(--memory-accent) 12%, white)', color: 'var(--memory-accent)' }}
                                                 >
                                                     {roomLabel}
                                                 </span>
-                                                <span className="text-[10px] text-slate-400">{m.mood}</span>
-                                                <span className="text-[10px] font-bold ml-auto" style={{ color: '#f59e0b' }}>{'★'.repeat(Math.min(m.importance, 5))}</span>
+                                                <span className="text-[10px] text-slate-500">{m.mood}</span>
+                                                <span className="text-[10px] font-bold ml-auto" style={{ color: 'var(--memory-accent)' }}>{'★'.repeat(Math.min(m.importance, 5))}</span>
                                             </div>
-                                            <p className="text-[12px] text-slate-700 leading-relaxed">{m.content}</p>
+                                            <p className="text-[12px] leading-relaxed" style={{ color: 'var(--memory-ink)' }}>{m.content}</p>
                                             {m.tags.length > 0 && (
                                                 <div className="flex gap-1 mt-2 flex-wrap">
                                                     {m.tags.map((t, j) => (
-                                                        <span key={j} className="text-[9px] px-1.5 py-0.5 rounded-full"
-                                                            style={{ background: 'rgba(148,163,184,0.15)', color: '#64748b' }}
+                                                        <span
+                                                            key={j}
+                                                            className="text-[9px] px-1.5 py-0.5 rounded-full"
+                                                            style={{ background: 'color-mix(in srgb, var(--memory-accent) 9%, white)', color: 'color-mix(in srgb, var(--memory-ink) 72%, white)' }}
                                                         >{t}</span>
                                                     ))}
                                                 </div>
@@ -1425,7 +1435,7 @@ const DateApp: React.FC = () => {
                                     );
                                 })}
                                 {memoryPalaceResult.memories.length === 0 && (
-                                    <p className="text-center text-xs text-slate-400 py-4">本次未提取到新记忆</p>
+                                    <p className="text-center text-xs text-slate-500 py-4">本次未提取到新记忆</p>
                                 )}
                             </div>
                             <div className="px-6 pb-6 pt-2">
@@ -1433,8 +1443,8 @@ const DateApp: React.FC = () => {
                                     onClick={() => setMemoryPalaceResult(null)}
                                     className="w-full py-3 text-white text-[13px] font-bold rounded-2xl active:scale-[0.98] transition-transform"
                                     style={{
-                                        background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
-                                        boxShadow: '0 6px 18px -6px rgba(79,70,229,0.5)',
+                                        background: 'linear-gradient(135deg, var(--memory-accent), color-mix(in srgb, var(--memory-accent) 82%, black))',
+                                        boxShadow: '0 6px 18px -6px color-mix(in srgb, var(--memory-accent) 55%, transparent)',
                                     }}
                                 >
                                     确认
@@ -1443,7 +1453,7 @@ const DateApp: React.FC = () => {
                         </div>
                     </div>
                 )}
-
+ 
                 {/* Global Message Edit Modal for Session Mode */}
                 <Modal isOpen={isEditModalOpen} title="编辑内容" onClose={() => setIsEditModalOpen(false)} footer={<><button onClick={() => setIsEditModalOpen(false)} className="flex-1 py-3 bg-slate-100 rounded-2xl">取消</button><button onClick={confirmEditMessage} className="flex-1 py-3 bg-primary text-white font-bold rounded-2xl">保存</button></>}>
                     <textarea value={editContent} onChange={e => setEditContent(e.target.value)} className="w-full h-32 bg-slate-100 rounded-2xl p-4 resize-none focus:ring-1 focus:ring-primary/20 transition-all text-sm leading-relaxed" />
