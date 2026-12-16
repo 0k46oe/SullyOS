@@ -661,13 +661,27 @@ export async function applyAssistantPostProcessing(
     let pendingImage = (directives?.find(d => d.type === 'chat_generate_image') as Extract<PostProcessDirective, {type: 'chat_generate_image'}> | undefined)?.prompt;
     let actionClaimed = false;
     const imageConfig = readImageGenerationConfig();
+    // 主动消息工具追踪属于整轮回复，只挂在最后一条 assistant 气泡上，不能随拆分正文复制。
+    const amsgToolTrace = Array.isArray(mcdInheritMeta?.amsgToolTrace) ? mcdInheritMeta.amsgToolTrace : null;
+    let lastAssistantMessageId: number | null = null;
     const persistMessage: typeof DB.saveMessage = async (msg) => {
         const action = char.tavernImport && char.chatActionDescriptionEnabled && !actionClaimed && msg.role === 'assistant' && msg.type !== 'system' ? actionDescription?.text : undefined;
-        const row = { ...msg, ...(messageTimestamp != null ? {timestamp: messageTimestamp} : {}),
-            ...(action ? {metadata: {...msg.metadata, chatActionDescription: action}} : {}) };
+        const metadata = msg.metadata ? { ...msg.metadata } : undefined;
+        if (metadata) delete metadata.amsgToolTrace;
+        const row = { ...msg, ...(metadata ? { metadata } : {}), ...(messageTimestamp != null ? {timestamp: messageTimestamp} : {}),
+            ...(action ? {metadata: {...metadata, chatActionDescription: action}} : {}) };
         const id = await (ctx.replyRun?.saveMessage ?? DB.saveMessage)(row);
+        if (msg.role === 'assistant' && msg.type !== 'system') lastAssistantMessageId = id;
         if (action) actionClaimed = true;
         return id;
+    };
+    const attachAmsgToolTraceToLastBubble = async () => {
+        if (!amsgToolTrace?.length || lastAssistantMessageId == null) return;
+        await DB.updateMessageMetadata(lastAssistantMessageId, previous => ({
+            ...(previous || {}),
+            amsgToolTrace,
+        }));
+        setMessages(await DB.getRecentMessagesByCharId(char.id, 200));
     };
     const {
         setMessages,
@@ -2461,7 +2475,10 @@ export async function applyAssistantPostProcessing(
         try {
             const { resolveAutomaticImagePreset } = await import('./chatImageFaceRouting');
             const resolved = await replyStep(() => resolveAutomaticImagePreset(char, imageConfig, pendingImage!, ctx.replyRun?.signal));
-            if (!resolved) return;
+            if (!resolved) {
+                await replyStep(attachAmsgToolTraceToLastBubble);
+                return;
+            }
             pendingImage = resolved.prompt;
             const result = await replyStep(() => generateImageWithFallback(char, pendingImage!, { config: imageConfig, signal: ctx.replyRun?.signal, presetId: resolved.presetId }));
             const content = result.imageRef;
@@ -2481,4 +2498,5 @@ export async function applyAssistantPostProcessing(
             addToast(error instanceof Error ? error.message : '图片生成失败', 'error');
         }
     }
+    await replyStep(attachAmsgToolTraceToLastBubble);
 }
