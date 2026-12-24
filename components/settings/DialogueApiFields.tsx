@@ -27,7 +27,7 @@ export default function DialogueApiFields({ value, onChange, fetchModels, isLoad
                         <option value="auto">自动</option><option value="header">x-goog-api-key</option><option value="bearer">Bearer Token</option><option value="query">URL Key</option>
                     </select>
                 </label>}
-                {llmApiType(value) === 'gemini' && <p className="text-[10px] text-slate-400 leading-relaxed">支持 x-goog-api-key、Bearer Token 和 URL Key；自动模式仅在收到 401/403 时依次尝试。隐式缓存由服务商自动处理。填写官方根地址 /v1beta 或完整原生生成地址；中转须支持 Gemini 原生协议。</p>}
+                {llmApiType(value) === 'gemini' && <p className="text-[10px] text-slate-400 leading-relaxed">支持 x-goog-api-key、Bearer Token 和 URL Key；自动模式仅在收到 401/403 时依次尝试。隐式缓存由服务商自动处理。填写官方根地址、/v1beta 或完整原生生成地址；中转须支持 Gemini 原生协议。</p>}
                 <div className="group">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 block pl-1">URL</label>
                     <input type="text" value={localUrl} onChange={(e) => setLocalUrl(e.target.value)} placeholder="https://..." className="w-full bg-white/50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm font-mono focus:bg-white transition-all" />
