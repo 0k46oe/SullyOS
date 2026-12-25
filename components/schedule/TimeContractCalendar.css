@@ -250,6 +250,21 @@
     .contract-day-number { width: 22px; height: 22px; font-size: 13px; }
 }
 
+.contract-desktop-calendar {
+    container-type: inline-size;
+}
+
+.contract-desktop-calendar > .time-contract-calendar {
+    height: clamp(350px, 64dvh, 510px);
+    height: clamp(350px, 150cqw, min(64dvh, 580px));
+}
+
+@media (orientation: landscape) {
+    .contract-desktop-calendar > .time-contract-calendar {
+        height: clamp(350px, 100cqw, min(64dvh, 460px));
+    }
+}
+
 @container contract-calendar (max-height: 450px) {
     .contract-month-panel { padding-top: 6px; }
     .contract-month-heading { padding-bottom: 4px; }

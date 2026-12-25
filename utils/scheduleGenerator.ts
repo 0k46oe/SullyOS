@@ -241,7 +241,7 @@ export async function generateDailyScheduleForChar(
     // Check if already exists
     if (!forceRegenerate) {
         const existing = await getDailyScheduleForChar(char, baseNow);
-        if (existing) return existing;
+        if (existing?.generatedAt) return existing;
     }
 
     // Preserve cover image from previous schedules
@@ -357,7 +357,7 @@ export async function generateDailyScheduleForChar(
         // Missing or stale room IDs must not overwrite a usable old schedule.
         if (homePrompt && !hasHomeSchedulePositions(schedule, char)) return null;
         await submitScheduleHomeVisits(char,schedule.date,parsed.homeVisits,schedule);
-        return schedule;
+        return (await getDailyScheduleForChar(char, baseNow)) ?? schedule;
     } catch (e) {
         console.error('[Schedule] Generation failed:', e);
         return null;

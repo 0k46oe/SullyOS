@@ -13,9 +13,12 @@ import { notifyTimeContractChanged, PERSONAL_TODO_ENTRY } from './timeContract';
 
 const db = vi.hoisted(() => ({ getAllAnniversaries: vi.fn(), getAllTasks: vi.fn(), saveTask: vi.fn(), deleteTask: vi.fn() }));
 vi.mock('./db', () => ({ DB: db }));
+const os = vi.hoisted(() => ({ theme: {} as import('../types').OSTheme, characters: [], userProfile: { name: '我' } }));
+vi.mock('../context/OSContext', () => ({ useOS: () => os }));
 
 afterEach(() => {
     localStorage.clear();
+    os.theme = {} as import('../types').OSTheme;
     appShortcutLaunch.consume(AppID.Schedule);
     appShortcutLaunch.consume(AppID.User);
     vi.resetAllMocks();
@@ -215,6 +218,30 @@ describe('time contract desktop', () => {
             await act(async () => host.querySelector<HTMLButtonElement>('.anniversary-paper')?.click());
             expect(openApp).toHaveBeenCalledWith(AppID.Schedule);
             expect(appShortcutLaunch.consume(AppID.Schedule)).toEqual({ appId: AppID.Schedule, entryId: 'server_events', resourceId: 'a1', characterId: 'role' });
+        } finally {
+            await act(async () => root.unmount());
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('opens the pinned card from a different role instead of the automatic nearest record', async () => {
+        const host = document.createElement('div');
+        const root = createRoot(host);
+        const today = getLocalDateKey();
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        os.theme = { launcherAnniversaryCard: { anniversaryId: 'pinned' } } as import('../types').OSTheme;
+        db.getAllTasks.mockResolvedValue([]);
+        db.getAllAnniversaries.mockResolvedValue([
+            { id: 'auto', title: '最近纪念日', date: today, charId: 'role-a' },
+            { id: 'pinned', title: '指定纪念日', date: '2000-01-01', charId: 'role-b' },
+        ]);
+        try {
+            await act(async () => root.render(React.createElement(TimeContractDesktop, { contentColor: '#222', openApp: vi.fn(), characters: [], acnh: false, paper: true, dark: false, load: true })));
+            const card = host.querySelector<HTMLButtonElement>('[data-launcher-kind="anniversary"]');
+            expect(card?.textContent).toContain('指定纪念日');
+            expect(host.querySelector('.contract-desktop-calendar .time-contract-calendar')).not.toBeNull();
+            await act(async () => card?.click());
+            expect(appShortcutLaunch.consume(AppID.Schedule)).toMatchObject({ resourceId: 'pinned', characterId: 'role-b' });
         } finally {
             await act(async () => root.unmount());
             vi.unstubAllGlobals();

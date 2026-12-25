@@ -1,5 +1,7 @@
 import type { VoiceFavorite } from './voiceFavorites';
 import { spaceDatabaseName, SESSION_SPACE_ID, DEFAULT_SPACE_ID, createSpaceStorage, rawSpaceStorage, listUserSpaces, assertUserSpaceAvailable } from './userSpaces';
+import { readContractRecords, syncContractNote, writeCalendarRecord } from './contractCalendarStore';
+import { stripContractSlots } from './contractAppointments';
 import { withSharedAssetLock, canCoordinateAssetDeletion } from './sharedAssetLock';
 import { readLocalCursor } from './localRead';
 import { applyFriendFeedMedia, collectFriendFeedMedia, isActivityTextAsset } from './activityBackup';
@@ -2347,25 +2349,19 @@ export const DB = {
       });
   },
 
-  saveTask: async (task: Task): Promise<void> => {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-          const transaction = db.transaction(STORE_TASKS, 'readwrite');
-          transaction.oncomplete = () => resolve();
-          transaction.onabort = () => reject(transaction.error || new Error('任务保存失败'));
-          transaction.objectStore(STORE_TASKS).put(task);
-      });
+  saveTask: async (task: Task, expected?: Task): Promise<void> =>
+      writeCalendarRecord(await openDB(), 'tasks', task.id, task, undefined, expected),
+
+  saveContractTask: async (task: Task, expected?: Task, replay = false, stamp?: { timestamp?: number; metadata?: Message['metadata'] }): Promise<void> =>
+      writeCalendarRecord(await openDB(), 'tasks', task.id, task, replay ? 'insert-only' : undefined, expected, stamp ?? {}),
+
+  saveTaskWitness: async (original: Task, text?: string, charId?: string, _content?: string): Promise<boolean> => {
+      if (charId && charId !== (original.appointment?.charId || original.supervisorId)) return false;
+      return syncContractNote(await openDB(), original, text);
   },
 
-  deleteTask: async (id: string): Promise<void> => {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-          const transaction = db.transaction(STORE_TASKS, 'readwrite');
-          transaction.oncomplete = () => resolve();
-          transaction.onabort = () => reject(transaction.error || new Error('任务删除失败'));
-          transaction.objectStore(STORE_TASKS).delete(id);
-      });
-  },
+  deleteTask: async (id: string): Promise<void> =>
+      writeCalendarRecord(await openDB(), 'tasks', id),
 
   getAllAnniversaries: async (): Promise<Anniversary[]> => {
       const db = await openDB();
@@ -2380,17 +2376,17 @@ export const DB = {
       });
   },
 
-  saveAnniversary: async (anniversary: Anniversary): Promise<void> => {
-      const db = await openDB();
-      const transaction = db.transaction(STORE_ANNIVERSARIES, 'readwrite');
-      transaction.objectStore(STORE_ANNIVERSARIES).put(anniversary);
-  },
+  saveAnniversary: async (anniversary: Anniversary, preserveThought = false, expected?: Anniversary): Promise<void> =>
+      writeCalendarRecord(await openDB(), 'anniversaries', anniversary.id, anniversary, preserveThought ? 'preserve-thought' : undefined, expected),
 
-  deleteAnniversary: async (id: string): Promise<void> => {
-      const db = await openDB();
-      const transaction = db.transaction(STORE_ANNIVERSARIES, 'readwrite');
-      transaction.objectStore(STORE_ANNIVERSARIES).delete(id);
-  },
+  addChatCalendarEvent: async (anniversary: Anniversary): Promise<void> =>
+      writeCalendarRecord(await openDB(), 'anniversaries', anniversary.id, anniversary, 'insert-only'),
+
+  saveAnniversaryThought: async (original: Anniversary, text?: string): Promise<boolean> =>
+      syncContractNote(await openDB(), original, text),
+
+  deleteAnniversary: async (id: string): Promise<void> =>
+      writeCalendarRecord(await openDB(), 'anniversaries', id),
 
   getRoomTodo: async (charId: string, date: string): Promise<RoomTodo | null> => {
       const db = await openDB();
@@ -2437,6 +2433,8 @@ export const DB = {
   },
 
   // ─── Daily Schedule (角色日程表) ───
+  getContractRecords: async (charId: string) => readContractRecords(await openDB(), charId),
+
   getDailySchedule: async (charId: string, date: string): Promise<DailySchedule | null> => {
       const db = await openDB();
       const id = `${charId}_${date}`;
@@ -2450,7 +2448,9 @@ export const DB = {
       });
   },
 
-  saveDailySchedule: async (schedule: DailySchedule): Promise<void> => {
+  saveDailySchedule: async (projection: DailySchedule): Promise<void> => {
+      if (!projection.generatedAt && projection.slots.some(slot => slot.contractSourceId)) return;
+      const schedule = stripContractSlots(projection);
       const db = await openDB();
       return new Promise((resolve, reject) => {
           const transaction = db.transaction(STORE_DAILY_SCHEDULE, 'readwrite');

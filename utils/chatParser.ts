@@ -7,6 +7,9 @@ import { sanitizeForBubble } from './sanitize';
 import { extractTransferCommands } from './transferFormat';
 import { executeLifeDirectives } from './lifeRecords';
 import { nowInTimeZone, wallClockToTimestamp } from './timezone';
+import { contractTimestamp, deviceContractMinute, deviceContractTimeZone } from './contractAppointments';
+import { parseLocalDateKey } from './localDate';
+import { notifyTimeContractChanged } from './timeContract';
 import { getActiveTavernStoryTime } from './tavernStoryTime';
 import { CollaborationStore } from '../features/collaboration/store';
 import {
@@ -452,18 +455,45 @@ export const ChatParser = {
             content = content.replace(NEWS_CARD_GLOBAL_RE, '').trim();
         }
 
-        // ADD_EVENT
-        const eventMatch = content.match(/\[\[ACTION:ADD_EVENT\s*\|\s*(.*?)\s*\|\s*(.*?)\]\]/);
-        if (eventMatch) {
-            const title = eventMatch[1].trim();
-            const date = eventMatch[2].trim();
-            if (title && date) {
-                const anni: any = { id: `anni-${Date.now()}`, title: title, date: date, charId };
-                await replyStep(async () => DB.saveAnniversary(anni));
-                addToast(`${charName} 添加了新日程: ${title}`, 'success');
-                await replyStep(async () => persist({ charId, role: 'system', type: 'text', content: `[系统: ${charName} 新增了日程 "${title}" (${date})]` }));
+        // 云端 classifier 保留 date 余下的整段文本，旧 Worker 也能回放带时刻的提议。
+        const eventTag = /\[\[ACTION:ADD_EVENT\s*\|\s*([^|\]\n]+?)\s*\|\s*([^\]\n]+?)\]\]/g;
+        for (const match of content.matchAll(eventTag)) {
+            const title = match[1].trim(), raw = match[2].trim();
+            const when = /^(\d{4}-\d{2}-\d{2})(?:[ T|]+(\d{2}:\d{2}))?$/.exec(raw);
+            content = content.replace(match[0], '').trim();
+            if (!title || !when || !parseLocalDateKey(when[1])) continue;
+            let date = when[1];
+            let proposedAppointment;
+            if (when[2]) {
+                const timeZone = deviceContractTimeZone();
+                const stamp = contractTimestamp(date, when[2], charTz || timeZone);
+                const local = deviceContractMinute(stamp);
+                if (!local || stamp <= Date.now()) {
+                    addToast('这项约定的时间无效或已过，未加入日历', 'info');
+                    continue;
+                }
+                // 设备时区回拨时同一分钟出现两次。固定约定取第一次，第二次不能悄悄提前一小时。
+                if (contractTimestamp(local.date, local.time, timeZone) !== stamp) {
+                    const note = `${title} 遇到本地夏令时回拨，请在时光契约另选时间。`;
+                    addToast(note, 'info');
+                    await replyStep(() => persist({ charId, role: 'system', type: 'text', content: `[系统: ${note}]` }));
+                    continue;
+                }
+                date = local.date;
+                proposedAppointment = { charId, activity: title, time: local.time, timeZone };
             }
-            content = content.replace(eventMatch[0], '').trim();
+            // 离线结果可能在系统提示落库前中断重放。稳定 ID 和只插入保留用户随后作出的确认/忽略。
+            const delivery = inheritMeta?.activeMsg2?.messageId;
+            const replay = typeof delivery === 'string' && !!delivery;
+            const id = replay ? `anni-push-${charId}-${delivery}-${match.index}` : `anni-${crypto.randomUUID()}`;
+            const entry = { id, title, date, charId, ...(proposedAppointment ? { proposedAppointment } : {}) };
+            await replyStep(() => replay ? DB.addChatCalendarEvent(entry) : DB.saveAnniversary(entry));
+            if (typeof window !== 'undefined') notifyTimeContractChanged();
+            const note = proposedAppointment
+                ? `${charName} 提议在 ${date} ${proposedAppointment.time}（${proposedAppointment.timeZone}）「${title}」。可在时光契约确认加入 TA 的日程。`
+                : `${charName} 新增了日程 "${title}" (${date})`;
+            addToast(proposedAppointment ? '收到角色的约定提议，可在时光契约确认' : `${charName} 添加了新日程: ${title}`, 'success');
+            await replyStep(() => persist({ charId, role: 'system', type: 'text', content: `[系统: ${note}]` }));
         }
 
         // SCHEDULE

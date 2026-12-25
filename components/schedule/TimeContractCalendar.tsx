@@ -18,19 +18,20 @@ interface Props {
     characters: CharacterProfile[];
     mode: TimeContractTheme;
     contractsOnly?: boolean;
+    scopeLabel?: string;
     acnh?: boolean;
     paper?: boolean;
     dark?: boolean;
 }
 
-export default function TimeContractCalendar({ contentColor, openApp, onEntry, anniversaries, tasks, characters, mode, contractsOnly, acnh, paper, dark }: Props) {
+export default function TimeContractCalendar({ contentColor, openApp, onEntry, anniversaries, tasks, characters, mode, contractsOnly, scopeLabel, acnh, paper, dark }: Props) {
     const today = useLocalDateKey();
     const [month, setMonth] = useState(() => today.slice(0, 7));
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
     const [page, setPage] = useState(0);
     const [filter, setFilter] = useState<typeof agendaFilters[number][0]>('all');
     const monthEntries = useMemo(() => calendarEntries(anniversaries, tasks, month).filter(entry => !contractsOnly || !entry.personal), [anniversaries, tasks, month, contractsOnly]);
-    const matchesFilter = (personal: boolean) => contractsOnly ? !personal : filter === 'all' || personal === (filter === 'personal');
+    const matchesFilter = (personal = false) => contractsOnly ? !personal : filter === 'all' || personal === (filter === 'personal');
     const visibleEntries = monthEntries.filter(entry => (!selectedDate || entry.date === selectedDate) && matchesFilter(entry.personal));
     const pageCount = Math.max(1, Math.ceil(visibleEntries.length / 50));
     const safePage = Math.min(page, pageCount - 1);
@@ -50,7 +51,7 @@ export default function TimeContractCalendar({ contentColor, openApp, onEntry, a
         className="time-contract-calendar w-full h-full flex flex-col min-h-0 overflow-hidden">
         <div className="contract-month-panel shrink-0">
             <div className="contract-month-heading flex items-center gap-1">
-                <h2 className="flex-1 min-w-0"><span>{first.getFullYear()}年</span>{first.getMonth() + 1}月</h2>
+                <h2 className="flex-1 min-w-0"><span>{first.getFullYear()}年</span>{first.getMonth() + 1}月 {scopeLabel && <small>{scopeLabel}</small>}</h2>
                 <button aria-label="上个月" className="w-9 h-9 rounded-full" onClick={() => changeMonth(-1)}>‹</button>
                 <button aria-label="下个月" className="w-9 h-9 rounded-full" onClick={() => changeMonth(1)}>›</button>
                 {openApp && <button aria-label="打开时光契约" title="打开时光契约" className="contract-open-book" onClick={() => openApp(AppID.Schedule)}><BookOpen size={19} aria-hidden="true" /></button>}

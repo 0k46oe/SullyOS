@@ -326,7 +326,7 @@ export const ScheduleCardView: React.FC<ScheduleCardProps & {theme:OSTheme;previ
                                 );
                             }
 
-                            const editable = !compact && !!onEdit;
+                            const editable = !compact && !!onEdit && !slot.contractSourceId;
                             const pressHandlers = editable ? {
                                 onPointerDown: (e: React.PointerEvent) => {
                                     // 只对主指针（鼠标左键 / 触屏首指）起反应，忽略右键

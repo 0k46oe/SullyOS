@@ -191,6 +191,9 @@ export interface OSTheme {
   /** 默认桌面组件可见性；旧存档未设置时保持显示。随主题备份。 */
   launcherMusicVisible?: boolean;
   launcherImageVisible?: boolean;
+  scheduleAppTheme?: string;
+  timeContractPinnedCovers?: Record<string, string>;
+  launcherAnniversaryCard?: { anniversaryId?: string; style?: 'paper' | 'classic'; image?: string; showAvatars?: boolean };
   launcherAnniversaryVisible?: boolean;
   launcherAnniversaryPlacement?: { page: number | 'calendar'; x: number; y: number };
   /** 自定义透明图标是否保留原始轮廓并移除系统圆角底框。默认 false。 */
@@ -877,6 +880,8 @@ export interface SlotTheater {
 }
 
 export interface ScheduleSlot {
+    contractSourceId?: string;
+    contractReplacedSlots?: ScheduleSlot[];
     startTime: string;    // "08:00"
     activity: string;     // "晨跑"
     description?: string; // "在河边慢跑"
@@ -3907,24 +3912,60 @@ export interface HandbookEntry {
     updatedAt: number;
 }
 
+export interface ContractAppointment {
+    charId: string;
+    time: string;
+    activity: string;
+    timeZone: string;
+}
+
+export type ContractPactKind = 'personal' | 'goal' | 'habit' | 'capsule' | 'appointment';
+
+export interface ContractCardPayload {
+    action: 'created' | 'habit_completed' | 'capsule_opened' | 'appointment_done' | 'anniversary_note' | 'pact_witness';
+    entryKind: 'anniversary' | Exclude<ContractPactKind, 'personal'>;
+    entryId: string;
+    title: string;
+    date?: string;
+    time?: string;
+    targetCount?: number;
+    author: 'user' | 'char';
+    body?: string;
+    unlockDate?: string;
+}
+
 export interface Task {
+    createdBy?: 'user' | 'char';
+    witnessMessageId?: number;
+    proposedAppointment?: ContractAppointment;
+    startDate?: string;
+    timeSlot?: string;
+    pactKind?: ContractPactKind;
+    targetCount?: number;
+    checkInDates?: string[];
+    capsuleNote?: string;
+    witnessNote?: string;
+    witnessedAt?: number;
     id: string;
     title: string;
     supervisorId: string;
-    pactKind?: 'personal' | 'goal' | 'habit' | 'capsule' | 'appointment';
     tone: 'gentle' | 'strict' | 'tsundere';
-    startDate?: string;
     deadline?: string;
-    timeSlot?: string;
+    appointment?: ContractAppointment;
     isCompleted: boolean;
     completedAt?: number;
     createdAt: number;
 }
 
 export interface Anniversary {
+    thoughtMessageId?: number;
+    coverImage?: string;
     id: string;
     title: string;
     date: string;
+    kind?: 'once' | 'annual' | 'elapsed';
+    appointment?: ContractAppointment;
+    proposedAppointment?: ContractAppointment;
     charId: string;
     aiThought?: string;
     lastThoughtGeneratedAt?: number;
@@ -4090,7 +4131,7 @@ export interface GameSession {
     lastPlayedAt: number;
 }
 
-export type MessageType = 'friend_feed_share_card' | 'friend_feed_card' | 'secret_note' | 'text' | 'image' | 'emoji' | 'voice' | 'collaboration_file' | 'interaction' | 'transfer' | 'system' | 'social_card' | 'chat_forward' | 'xhs_card' | 'score_card' | 'music_card' | 'mcd_card' | 'luckin_card' | 'html_card' | 'news_card' | 'vr_card' | 'trpg_card' | 'novel_card' | 'world_card' | 'sim_card' | 'phone_card' | 'webpage_card' | 'theater_card' | 'room_card' | 'life_card' | 'group_topic_card';
+export type MessageType = 'contract_card' | 'friend_feed_share_card' | 'friend_feed_card' | 'secret_note' | 'text' | 'image' | 'emoji' | 'voice' | 'collaboration_file' | 'interaction' | 'transfer' | 'system' | 'social_card' | 'chat_forward' | 'xhs_card' | 'score_card' | 'music_card' | 'mcd_card' | 'luckin_card' | 'html_card' | 'news_card' | 'vr_card' | 'trpg_card' | 'novel_card' | 'world_card' | 'sim_card' | 'phone_card' | 'webpage_card' | 'theater_card' | 'room_card' | 'life_card' | 'group_topic_card';
 
 export interface Message {
     id: number;

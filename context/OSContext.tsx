@@ -5402,8 +5402,10 @@ export const OSProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   );
 };
 
+export const useOptionalOS = () => useContext(OSContext);
+
 export const useOS = () => {
-  const context = useContext(OSContext);
+  const context = useOptionalOS();
   if (context === undefined) {
     throw new Error('useOS must be used within an OSProvider');
   }

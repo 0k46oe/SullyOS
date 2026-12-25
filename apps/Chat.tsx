@@ -36,7 +36,8 @@ import { safeResponseJson, extractContent } from '../utils/safeApi';
 import { buildChatFineTuneCss, mergeChatFineTune } from '../utils/chatFineTuneCss';
 import TokenImg from '../components/os/TokenImg';
 import { generateDailyScheduleForChar, isScheduleFeatureOn } from '../utils/scheduleGenerator';
-import { getDailyScheduleForChar } from '../utils/dailySchedule';
+import { editDailyScheduleSlot, getDailyScheduleForChar } from '../utils/dailySchedule';
+import { CONTRACT_APPOINTMENTS_CHANGED } from '../utils/contractAppointments';
 import { useLocalDateKey } from '../hooks/useLocalDateKey';
 import { resolveCharTimeZone } from '../utils/timezone';
 import { generateSlotTheater } from '../utils/theaterGenerator';
@@ -1320,8 +1321,22 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             setScheduleData(detail.schedule);
             setScheduleChangeNotice(detail);
         };
+        let appointmentRead = 0;
+        const onAppointment = (event: Event) => {
+            const current = charRef.current;
+            if (!current || !isScheduleFeatureOn(current) || !(event as CustomEvent<{ charIds: string[] }>).detail?.charIds.includes(current.id)) return;
+            const revision = ++appointmentRead;
+            void getDailyScheduleForChar(current).then(schedule => {
+                if (appointmentRead === revision && current.id === activeCharIdRef.current) setScheduleData(schedule);
+            }).catch(error => console.warn('刷新固定约定失败', error));
+        };
         window.addEventListener(SCHEDULE_CHANGE_EVENT, onScheduleChange);
-        return () => window.removeEventListener(SCHEDULE_CHANGE_EVENT, onScheduleChange);
+        window.addEventListener(CONTRACT_APPOINTMENTS_CHANGED, onAppointment);
+        return () => {
+            appointmentRead++;
+            window.removeEventListener(SCHEDULE_CHANGE_EVENT, onScheduleChange);
+            window.removeEventListener(CONTRACT_APPOINTMENTS_CHANGED, onAppointment);
+        };
     }, []);
 
     useEffect(() => setScheduleChangeNotice(null), [activeCharacterId]);
@@ -1335,7 +1350,8 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
             return;
         }
         getDailyScheduleForChar(char).then(existing => {
-            if (!existing) {
+            if (!existing?.generatedAt) {
+                if (existing) setScheduleData(existing);
                 // Generate in background, don't block chat
                 generateDailySchedule(char, false);
             } else {
@@ -2277,16 +2293,15 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     // 用户把「健身」改成「在家养病」，角色晚上还说「刚从健身房回来」就穿帮了。
     const handleScheduleEdit = async (index: number, slot: ScheduleSlot) => {
         if (!scheduleData) return;
-        const newSlots = [...scheduleData.slots];
-        newSlots[index] = slot;
-        const updated = { ...scheduleData, slots: newSlots };
+        const updated = editDailyScheduleSlot(scheduleData, index, slot);
+        if (updated === scheduleData) return;
         setScheduleData(updated);
         await DB.saveDailySchedule(updated);
         markAmsgStateDirty({ char, userProfile, groups, realtimeConfig });
     };
 
     const handleScheduleDelete = async (index: number) => {
-        if (!scheduleData) return;
+        if (!scheduleData || scheduleData.slots[index]?.contractSourceId) return;
         const newSlots = scheduleData.slots.filter((_, i) => i !== index);
         const updated = { ...scheduleData, slots: newSlots };
         setScheduleData(updated);
