@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { Anniversary, Task } from '../types';
-import { calendarEntries, featuredAnniversary, isPersonalTodo, shiftCalendarMonth, todoCoversDate } from './timeContract';
+import { anniversaryDropPosition, calendarEntries, featuredAnniversary, isPersonalTodo, shiftCalendarMonth, todoCoversDate } from './timeContract';
 
 const anniversary = (date: string): Anniversary => ({ id: date, date, title: date, charId: 'role' });
 const task = (id: string, deadline?: string, isCompleted = false): Task => ({ id, deadline, isCompleted, title: id, supervisorId: 'role', tone: 'gentle', createdAt: 0 });
 
 describe('time contract calendar', () => {
+    it('retains the grab offset when placing the anniversary card and clamps it to the page', () => {
+        const area = { left: 12, top: 80, width: 360, height: 600 };
+        const grab = { x: 0.5, y: 0.5 };
+        expect(anniversaryDropPosition(area, { x: 192, y: 380 }, grab)).toEqual({ x: 0.5, y: 0.5 });
+        expect(anniversaryDropPosition(area, { x: 12, y: 680 }, grab)).toEqual({ x: 0, y: 1 });
+        expect(anniversaryDropPosition(area, { x: 372, y: 80 }, grab)).toEqual({ x: 1, y: 0 });
+        expect(anniversaryDropPosition({ ...area, height: 70 }, { x: 372, y: 160 }, grab)).toEqual({ x: 1, y: 0 });
+    });
     it('shifts months across year boundaries', () => {
         expect(shiftCalendarMonth('2026-12', 1)).toBe('2027-01');
         expect(shiftCalendarMonth('2026-01', -1)).toBe('2025-12');

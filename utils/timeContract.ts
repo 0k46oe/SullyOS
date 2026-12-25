@@ -20,6 +20,23 @@ export function shiftCalendarMonth(month: string, amount: number): string {
 }
 
 export const PERSONAL_TODO_ENTRY = 'life_todo';
+export const ANNIVERSARY_CARD_HEIGHT = 88;
+export const ANNIVERSARY_CARD_WIDTH_RATIO = 0.76;
+export const ANNIVERSARY_CARD_MAX_WIDTH = 360;
+
+export function anniversaryDropPosition(
+    area: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
+    point: { x: number; y: number },
+    grab: { x: number; y: number },
+) {
+    const width = Math.min(area.width * ANNIVERSARY_CARD_WIDTH_RATIO, ANNIVERSARY_CARD_MAX_WIDTH);
+    const fraction = (offset: number, room: number) => room > 0 ? Math.max(0, Math.min(1, offset / room)) : 0;
+    return {
+        x: fraction(point.x - area.left - width * grab.x, area.width - width),
+        y: fraction(point.y - area.top - ANNIVERSARY_CARD_HEIGHT * grab.y, area.height - ANNIVERSARY_CARD_HEIGHT),
+    };
+}
+
 export const isPersonalTodo = (task: Task) => task.pactKind ? task.pactKind === 'personal' : !task.supervisorId;
 
 export function todoCoversDate(task: Task, day: string): boolean {

@@ -18,6 +18,7 @@ import { useLocalDateKey } from '../hooks/useLocalDateKey';
 import { resolveCharTimeZone } from '../utils/timezone';
 import { trackEvent } from '../utils/analytics';
 import { resolveReducedGlassCardStyle, useReducedBlur } from '../utils/blurPolicy';
+import { ANNIVERSARY_CARD_MAX_WIDTH, ANNIVERSARY_CARD_WIDTH_RATIO, anniversaryDropPosition } from '../utils/timeContract';
 
 const CompanionHome = React.lazy(() => import('../components/os/CompanionHome'));
 const HomelyHome = React.lazy(() => import('../components/os/HomelyHome'));
@@ -363,6 +364,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
   const [scheduleViewerOpen, setScheduleViewerOpen] = useState(false);
   const [layoutEditing, setLayoutEditing] = useState(false);
   const [hasFeaturedAnniversary, setHasFeaturedAnniversary] = useState(false);
+  const [anniversaryHost, setAnniversaryHost] = useState<HTMLDivElement | null>(null);
   const layoutPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const layoutPointer = useRef<{
       pointerId: number;
@@ -377,6 +379,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
       grabOffsetY?: number;
       lastTarget?: string;
       targetElement?: HTMLElement;
+      moved?: boolean;
   } | null>(null);
   const suppressLayoutClickUntil = useRef(0);
   const layoutPageTurnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -479,6 +482,13 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
 
   // Total pages = App Pages + 1 Widget Page
   const totalPages = appPages.length + 1;
+  const savedAnniversaryPlacement = theme.launcherAnniversaryPlacement;
+  const anniversaryPlacement = savedAnniversaryPlacement &&
+      (savedAnniversaryPlacement.page === 'calendar' || (Number.isInteger(savedAnniversaryPlacement.page) &&
+          savedAnniversaryPlacement.page >= 0 && savedAnniversaryPlacement.page < appPages.length)) &&
+      Number.isFinite(savedAnniversaryPlacement.x) && Number.isFinite(savedAnniversaryPlacement.y)
+      ? savedAnniversaryPlacement : undefined;
+  const anniversaryVisible = theme.launcherAnniversaryVisible ?? hasFeaturedAnniversary;
 
   useEffect(() => { activePageIndexRef.current = activePageIndex; }, [activePageIndex]);
 
@@ -562,8 +572,9 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
   // --- Mouse Drag Handlers ---
   const handleMouseDown = (e: React.MouseEvent) => {
       if (!scrollContainerRef.current || layoutEditing) return;
-      isDragging.current = true;
       dragMoved.current = 0;
+      if ((e.target as HTMLElement).closest('[data-launcher-kind="anniversary"]')) return;
+      isDragging.current = true;
       startX.current = e.pageX - scrollContainerRef.current.offsetLeft;
       scrollLeftRef.current = scrollContainerRef.current.scrollLeft;
       
@@ -647,6 +658,8 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
       const ghost = pointer.element.cloneNode(true) as HTMLElement;
       ghost.removeAttribute('data-launcher-item');
       ghost.removeAttribute('data-launcher-kind');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.tabIndex = -1;
       ghost.classList.remove('launcher-edit-item', 'launcher-drop-target');
       ghost.classList.add('launcher-drag-ghost');
       Object.assign(ghost.style, {
@@ -677,12 +690,12 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
       const turn = () => {
           const pointer = layoutPointer.current;
           const scroller = scrollContainerRef.current;
-          if (!pointer?.active || pointer.kind !== 'app' || !scroller || layoutPageTurnDirection.current !== direction) {
+          if (!pointer?.active || !scroller || layoutPageTurnDirection.current !== direction) {
               clearLayoutPageTurn();
               return;
           }
-          const maxAppPage = Math.max(0, appPages.length - 1);
-          const nextPage = Math.max(0, Math.min(maxAppPage, activePageIndexRef.current + direction));
+          const lastPage = Math.max(0, pointer.kind === 'anniversary' ? totalPages - 1 : totalPages - 2);
+          const nextPage = Math.max(0, Math.min(lastPage, activePageIndexRef.current + direction));
           if (nextPage === activePageIndexRef.current) {
               clearLayoutPageTurn();
               return;
@@ -697,7 +710,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
           layoutPageTurnTimer.current = setTimeout(turn, 760);
       };
       layoutPageTurnTimer.current = setTimeout(turn, 560);
-  }, [appPages.length, clearLayoutPageTurn]);
+  }, [totalPages, clearLayoutPageTurn]);
 
   useEffect(() => () => {
       clearLayoutPressTimer();
@@ -745,14 +758,18 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
           return;
       }
       e.preventDefault();
+      if (pointer.kind === 'anniversary' && !pointer.moved && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 9) pointer.moved = true;
       if (pointer.ghost) {
           pointer.ghost.style.left = `${e.clientX - (pointer.grabOffsetX || 0)}px`;
           pointer.ghost.style.top = `${e.clientY - (pointer.grabOffsetY || 0)}px`;
       }
       const rootRect = e.currentTarget.getBoundingClientRect();
-      if (pointer.kind === 'app' && e.clientX <= rootRect.left + 72) queueLayoutPageTurn(-1);
-      else if (pointer.kind === 'app' && e.clientX >= rootRect.right - 72) queueLayoutPageTurn(1);
+      const turnsPages = pointer.kind === 'app' || (pointer.kind === 'anniversary' && pointer.moved);
+      const edgeWidth = pointer.kind === 'anniversary' ? 44 : 72;
+      if (turnsPages && e.clientX <= rootRect.left + edgeWidth) queueLayoutPageTurn(-1);
+      else if (turnsPages && e.clientX >= rootRect.right - edgeWidth) queueLayoutPageTurn(1);
       else clearLayoutPageTurn();
+      if (pointer.kind === 'anniversary') return;
       const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-launcher-item]');
       const targetKey = target?.dataset.launcherItem;
       const targetKind = target?.dataset.launcherKind;
@@ -781,6 +798,23 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
           pointer.element.classList.remove('launcher-dragging');
           pointer.ghost?.remove();
           pointer.targetElement?.classList.remove('launcher-drop-target');
+          if (pointer.kind === 'anniversary') {
+              if (pointer.moved && e?.type === 'pointerup') {
+                  const page = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-launcher-page]');
+                  const area = page?.querySelector<HTMLElement>('.launcher-anniversary-area')?.getBoundingClientRect();
+                  const bounds = pointer.element.getBoundingClientRect();
+                  const pageKey = page?.dataset.launcherPage;
+                  if (pageKey && area && area.width > 0 && area.height > 0 && bounds.width > 0 && bounds.height > 0) {
+                      const position = anniversaryDropPosition(area, { x: e.clientX, y: e.clientY }, {
+                          x: (pointer.grabOffsetX ?? 0) / bounds.width,
+                          y: (pointer.grabOffsetY ?? 0) / bounds.height,
+                      });
+                      void updateTheme({ launcherAnniversaryPlacement: { page: pageKey === 'calendar' ? pageKey : Number(pageKey), ...position } });
+                  }
+              }
+              layoutPointer.current = null;
+              return;
+          }
           if (pointer.lastTarget) reorderByTarget(pointer.kind, pointer.key, pointer.lastTarget);
           void updateTheme({
               launcherAppOrder: launcherAppOrderRef.current,
@@ -796,10 +830,25 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
       setLayoutEditing(false);
   };
 
+  const renderAnniversaryLayer = (page: number | 'calendar') => {
+      const placement = anniversaryPlacement?.page === page ? anniversaryPlacement : undefined;
+      const floating = anniversaryVisible && placement;
+      const x = Math.max(0, Math.min(1, placement?.x ?? 0)) * 100;
+      const y = Math.max(0, Math.min(1, placement?.y ?? 0)) * 100;
+      return <>
+          {(layoutEditing || floating) && <div className="launcher-anniversary-area">
+              {floating && <div ref={setAnniversaryHost} className="launcher-anniversary-position" style={{
+                  width: `min(${ANNIVERSARY_CARD_WIDTH_RATIO * 100}%, ${ANNIVERSARY_CARD_MAX_WIDTH}px)`,
+                  left: `${x}%`, top: `${y}%`, transform: `translate(${-x}%, ${-y}%)`,
+              }} />}
+          </div>}
+          {page === 'calendar' && anniversaryVisible && !anniversaryPlacement && <div ref={setAnniversaryHost} className="w-full shrink-0" />}
+      </>;
+  };
+
   const contentColor = theme.contentColor || '#ffffff';
   const acnh = theme.skin === 'animalcrossing'; // 动森彩蛋：Dock 换奶油木质底
   const paper = theme.skin !== 'animalcrossing' && theme.skin !== 'mobilegame' && theme.skin !== 'tamagotchi' && isPaperWallpaper(theme.wallpaper);
-  const anniversaryVisible = theme.launcherAnniversaryVisible ?? hasFeaturedAnniversary;
   // 已迁移 App 外壳已收回到可见 viewport 底边，dock 仅需自留视觉间距，无需再 + safe-bottom
   // （否则会比 home 条上方多让 34px，dock 看起来悬空）。
   const launcherBottomInset = '1.25rem';
@@ -849,6 +898,16 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
         }
         .launcher-pinwheel-content { flex: 1 1 0%; min-height: 0; justify-content: center; }
         .launcher-editing .launcher-page { padding-top: max(5rem, calc(var(--safe-top, 0px) + 4rem)); }
+        .launcher-page > .launcher-anniversary-area {
+          position: absolute;
+          inset: max(5rem, calc(var(--safe-top, 0px) + 4rem)) 12px 12px;
+          width: auto;
+          max-width: none;
+          z-index: 25;
+          pointer-events: none;
+        }
+        .launcher-anniversary-position { position: absolute; }
+        .launcher-anniversary-position > button { pointer-events: auto; }
         .launcher-widget-remove {
           position: absolute; top: 0; right: 0; z-index: 30;
           min-width: 44px; min-height: 44px; border-radius: 999px;
@@ -895,7 +954,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
       {layoutEditing && (
           <div className="absolute top-[calc(var(--safe-top)+0.65rem)] left-4 right-4 z-50 flex items-center justify-between gap-2 rounded-full px-3 py-1"
               style={{ background: 'rgba(75,65,54,0.88)', color: '#fffdf8', boxShadow: '0 8px 24px rgba(75,65,54,0.20)' }}>
-              <span className="text-[10px] font-semibold tracking-wide">拖动交换位置</span>
+              <span className="text-[10px] font-semibold tracking-wide">拖动整理桌面</span>
               <div className="flex shrink-0 gap-2">
                   <button type="button" data-launcher-control className="min-h-[44px] whitespace-nowrap rounded-full bg-white/15 px-3 text-[10px] font-bold active:scale-95"
                       onClick={() => void updateTheme({ launcherAnniversaryVisible: !anniversaryVisible })}>
@@ -941,7 +1000,8 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
           {appPages.map((pageApps, idx) => (
               <div
                 key={idx}
-                className="launcher-page w-full flex-shrink-0 snap-center snap-always flex flex-col px-6 pt-12 pb-8 h-full"
+                data-launcher-page={idx}
+                className="launcher-page relative w-full flex-shrink-0 snap-center snap-always flex flex-col px-6 pt-12 pb-8 h-full"
                 style={{ contentVisibility: 'auto', contain: 'layout paint', transform: 'translateZ(0)' }}
               >
                   {idx === 0 ? (
@@ -1070,6 +1130,7 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
                           <div className="flex-1"></div>
                       </div>
                   )}
+                  {renderAnniversaryLayer(idx)}
               </div>
           ))}
 
@@ -1084,6 +1145,9 @@ const Launcher: React.FC<{ staticPreview?: boolean }> = ({ staticPreview = false
             load={isDataLoaded && !staticPreview}
             anniversaryVisible={theme.launcherAnniversaryVisible}
             onFeaturedAnniversaryChange={setHasFeaturedAnniversary}
+            anniversaryHost={anniversaryHost}
+            anniversaryLayer={renderAnniversaryLayer('calendar')}
+            editing={layoutEditing}
           />
 
       </div>

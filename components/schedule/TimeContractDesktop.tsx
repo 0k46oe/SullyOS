@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AppID, type Anniversary, type CharacterProfile, type Task } from '../../types';
 import { DB } from '../../utils/db';
 import { useLocalDateKey } from '../../hooks/useLocalDateKey';
 import { appShortcutLaunch } from '../../utils/appShortcutLaunch';
-import { featuredAnniversary, PERSONAL_TODO_ENTRY, resolveTimeContractTheme } from '../../utils/timeContract';
+import { ANNIVERSARY_CARD_HEIGHT, featuredAnniversary, PERSONAL_TODO_ENTRY, resolveTimeContractTheme } from '../../utils/timeContract';
 import TimeContractCalendar from './TimeContractCalendar';
 import '../launcher/widgets/AnniversaryWidget.css';
 
@@ -17,9 +18,12 @@ interface Props {
     load: boolean;
     anniversaryVisible?: boolean;
     onFeaturedAnniversaryChange?: (available: boolean) => void;
+    anniversaryHost?: HTMLDivElement | null;
+    anniversaryLayer?: React.ReactNode;
+    editing?: boolean;
 }
 
-export default React.memo(function TimeContractDesktop({ contentColor, openApp, characters, acnh, paper, dark, load, anniversaryVisible, onFeaturedAnniversaryChange }: Props) {
+export default React.memo(function TimeContractDesktop({ contentColor, openApp, characters, acnh, paper, dark, load, anniversaryVisible, onFeaturedAnniversaryChange, anniversaryHost, anniversaryLayer, editing }: Props) {
     const today = useLocalDateKey();
     const [records, setRecords] = useState<{ anniversaries: Anniversary[]; tasks: Task[] }>({ anniversaries: [], tasks: [] });
     const [mode, setMode] = useState(resolveTimeContractTheme);
@@ -59,12 +63,11 @@ export default React.memo(function TimeContractDesktop({ contentColor, openApp, 
         openApp(appId);
     };
 
-    return <div className="launcher-page w-full flex-shrink-0 snap-center snap-always flex flex-col px-6 pt-10 pb-8 gap-4 h-full overflow-y-auto no-scrollbar">
-        <div className="flex-1 min-h-[350px]">
-            <TimeContractCalendar contentColor={contentColor} openApp={openApp} onEntry={openEntry} {...records} characters={characters} mode={mode} acnh={acnh} paper={paper} dark={dark} />
-        </div>
-        {(anniversaryVisible ?? hasFeaturedAnniversary) && <button type="button" style={{ height: '88px' }} className="anniversary-paper anniversary-compact w-full shrink-0"
-            onClick={() => openEntry({ kind: 'anniversary', id: featured?.record.id, characterId: featured?.record.charId })}>
+    const anniversaryCard = (anniversaryVisible ?? hasFeaturedAnniversary) && <button type="button"
+            data-launcher-item="anniversary" data-launcher-kind="anniversary"
+            style={{ height: ANNIVERSARY_CARD_HEIGHT, touchAction: 'none' }}
+            className={`anniversary-paper anniversary-compact w-full shrink-0 ${editing ? 'launcher-edit-item' : ''}`}
+            onClick={() => { if (!editing) openEntry({ kind: 'anniversary', id: featured?.record.id, characterId: featured?.record.charId }); }}>
             <span className="anniversary-tape" aria-hidden="true" />
             {featured ? <>
                 <span className="anniversary-figures">
@@ -78,6 +81,13 @@ export default React.memo(function TimeContractDesktop({ contentColor, openApp, 
                 <span className="sully-widget-title">纪念日</span>
                 <span className="anniversary-unit">还没有纪念日，点此查看</span>
             </span>}
-        </button>}
+        </button>;
+
+    return <div data-launcher-page="calendar" className="launcher-page relative w-full flex-shrink-0 snap-center snap-always flex flex-col px-6 pt-10 pb-8 gap-4 h-full overflow-y-auto no-scrollbar">
+        <div className="flex-1 min-h-[350px]">
+            <TimeContractCalendar contentColor={contentColor} openApp={openApp} onEntry={openEntry} {...records} characters={characters} mode={mode} acnh={acnh} paper={paper} dark={dark} />
+        </div>
+        {anniversaryLayer}
+        {anniversaryHost === undefined ? anniversaryCard : anniversaryHost && createPortal(anniversaryCard, anniversaryHost)}
     </div>;
 });
