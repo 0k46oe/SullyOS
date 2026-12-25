@@ -1,6 +1,6 @@
-import {expect,it} from 'vitest';
+import {expect,it,vi} from 'vitest';
 import {makeWorkshopPreset,projectWorkshopPreset,replaceWorkshopCss,checkWorkshopCss} from './decorationWorkshop';
-import {decorationPatches} from './chatDecoration';
+import {decorationPatches,MAX_DECORATION_CSS_LENGTH} from './chatDecoration';
 import {decorationCategories} from './beautyCategories';
 
 it('category makers export only their own content and never clear unrelated CSS',async()=>{
@@ -42,4 +42,16 @@ it('summarizes repeated validation problems instead of flooding the editor',()=>
   expect((e as Error).message.split('超出限定范围')).toHaveLength(4);
   expect((e as Error).message).toContain('其余提示已收起');
  }
+});
+
+it('checks shortened assets but returns the complete whitebox CSS',()=>{
+ const replaceSync=vi.fn();
+ vi.stubGlobal('CSSStyleSheet',class { replaceSync=replaceSync; });
+ const css=`.sully-chat-root{background:url(data:image/png;base64,${'A'.repeat(2_000_000)})}@font-face{src:url(data:font/woff2;base64,${'B'.repeat(2_000_000)})}`;
+ try{
+  expect(checkWorkshopCss('whitebox',css)).toBe(css);
+  expect(replaceSync).toHaveBeenCalledWith('.sully-chat-root{background:url(data:image/png;base64,AA==)}@font-face{src:url(data:font/woff2;base64,AA==)}');
+  expect(()=>checkWorkshopCss('whitebox','x'.repeat(MAX_DECORATION_CSS_LENGTH+1))).toThrow('白框 CSS 太长');
+  expect(replaceSync).toHaveBeenCalledTimes(1);
+ }finally{vi.unstubAllGlobals();}
 });

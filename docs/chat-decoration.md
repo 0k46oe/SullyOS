@@ -122,6 +122,6 @@ HTML 卡片仍在独立 iframe 沙盒中；白框控制其外壳和排版，不�
 
 ## 手机代码编辑与长 CSS
 
-白框制作器的主 CSS 和「追加 CSS」共用 `CssCodeEditor`，内嵌图片仅在编辑框中显示短标记，保存仍保留完整图片内容。制作器 body portal 跟随 VisualViewport 高度和 offsetTop；聚焦代码时让出预览区，控件区可独立滚动，不改全局键盘或状态栏逻辑。
+白框制作器的主 CSS 和「追加 CSS」提供「搜索」与「放大」。聚焦原代码框不再自动放大或收起预览；点击按钮才打开独立编辑弹窗，可定位并跳转匹配。制作器仍跟随 VisualViewport 高度和 offsetTop，内嵌图片以短标记显示，保存仍保留完整内容。
 
-代码框有焦点时暂停重建预览，离开后防抖 300ms 更新；保存直接使用最新 draft，不等待预览。旧 `ChromeCssEditor` 的保存防抖不能替代制作器的这条路径。回归：`utils/decorationEditorInput.test.ts`，覆盖缩小视口、浏览器平移、输入框滚动、预览暂停及两百万字符图片 CSS 无损编辑。
+原代码框聚焦或展开编辑时暂停重建预览，离开后防抖 300ms 更新。白框保存前卸载主预览与缩略图，在缩短内嵌 Base64 的副本上校验；保存仍使用最新完整草稿，超出预设长度限制时给出提示。回归见 `utils/decorationEditorInput.test.ts`、`utils/cssCodeSearch.test.ts` 和 `utils/decorationWorkshop.test.ts`。

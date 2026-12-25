@@ -1,5 +1,5 @@
 import {beforeEach,expect,it,vi} from 'vitest';
-import {canEditDecoration,importedOrigin,readDecorationOrigin,saveLibraryDecoration,combineDecorationOrigins,DECORATION_STORE,readLibraryDecorations,deleteLibraryDecoration,replaceReceivedDecoration,remixOrigin,originLabel} from './decorationLibrary';
+import {canEditDecoration,importedOrigin,readDecorationOrigin,saveLibraryDecoration,saveLibraryDecorationWithList,combineDecorationOrigins,DECORATION_STORE,readLibraryDecorations,deleteLibraryDecoration,replaceReceivedDecoration,remixOrigin,originLabel} from './decorationLibrary';
 const assets=vi.hoisted(()=>new Map<string,string>());
 vi.mock('./db',()=>({DB:{saveAssetBatch:vi.fn(async(entries:any[])=>{for(const entry of entries)assets.set(entry.id,entry.data);}),getAsset:async(key:string)=>assets.get(key)||null,saveAsset:async(key:string,value:string)=>{assets.set(key,value);}}}));
 vi.mock('./beautyUsage',()=>({decorationSourceKey:async(p:any)=>'chat-'+p.name,rememberBeautySource:async(key:string,share:unknown)=>{assets.set('beauty_source_'+key,JSON.stringify(share));}}));
@@ -23,6 +23,14 @@ it('saves a self draft and updates only that original',async()=>{
  await saveLibraryDecoration({...preset,name:'新版'},{kind:'self'},key);
  expect(JSON.parse(assets.get(DECORATION_STORE)!)).toHaveLength(1);
  expect((await readDecorationOrigin('chat-新版')).kind).toBe('self');
+});
+it('returns the committed preset and collection without reopening the library',async()=>{
+ const key=await saveLibraryDecoration(preset,{kind:'self'});
+ const updated={...preset,name:'新版'};
+ const {item,list}=await saveLibraryDecorationWithList(updated,{kind:'self'},key);
+ expect(item).toEqual({...updated,_libraryId:key});
+ expect(list).toEqual([item]);
+ expect(JSON.parse(assets.get(DECORATION_STORE)!)).toEqual(list);
 });
 it('refuses overwriting imported originals, leaving the collection intact',async()=>{
  const key=await saveLibraryDecoration(preset,{kind:'imported',allowRemix:true});

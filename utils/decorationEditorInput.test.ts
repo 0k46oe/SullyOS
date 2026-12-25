@@ -49,3 +49,29 @@ it('edits embedded image CSS as short text without losing image data',async()=>{
   expect(change).toHaveBeenCalledWith(css.replace('red','blue'));
  }finally{act(()=>root.unmount());host.remove();}
 });
+
+it('opens the requested CSS field only from its search or expand button',async()=>{
+ const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+ const change=vi.fn(),onExpandedChange=vi.fn();
+ const css=`.extra{background:url(data:image/png;base64,${'A'.repeat(2_000_000)});color:red}`;
+ try{
+  await act(async()=>root.render(React.createElement(React.Fragment,null,
+   React.createElement(CssCodeEditor,{value:'.main{color:red}',onChange:change,enableExpand:true,'aria-label':'白框 CSS'}),
+   React.createElement(CssCodeEditor,{value:css,onChange:change,enableExpand:true,onExpandedChange,'aria-label':'追加 CSS'}))));
+  await act(async()=>host.querySelector('textarea[aria-label="追加 CSS"]')!.focus());
+  expect(document.querySelector('dialog')).toBeNull();
+  await act(async()=>host.querySelector<HTMLButtonElement>('button[aria-label="搜索追加 CSS"]')!.click());
+  const dialog=document.querySelector('dialog')!;
+  expect(document.activeElement).toBe(dialog.querySelector('input'));
+  const editor=dialog.querySelector('textarea')!;
+  expect(editor.value).toContain('.extra');
+  expect(editor.value.length).toBeLessThan(150);
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(editor,editor.value.replace('red','blue'));editor.dispatchEvent(new Event('input',{bubbles:true}));});
+  expect(change).toHaveBeenCalledWith(css.replace('red','blue'));
+  await act(async()=>dialog.querySelector<HTMLButtonElement>('.css-code-dialog-close')!.click());
+  expect(document.querySelector('dialog')).toBeNull();
+  expect(onExpandedChange.mock.calls).toEqual([[true],[false]]);
+  await act(async()=>host.querySelector<HTMLButtonElement>('button[aria-label="放大编辑白框 CSS"]')!.click());
+  expect(document.querySelector('dialog textarea')).toHaveProperty('value','.main{color:red}');
+ }finally{act(()=>root.unmount());host.remove();}
+});
