@@ -8,7 +8,8 @@ import {
     getPeriodIntervals, isMedPlanDueToday, lifeToday,
 } from './lifeRecords';
 import { DB } from './db';
-import { CharacterProfile, LifeRecord, MedPlan, Message } from '../types';
+import { addLocalDays } from './localDate';
+import { CharacterProfile, LifeRecord, MedPlan, Message, type Task } from '../types';
 
 const noToast = () => {};
 
@@ -419,6 +420,37 @@ describe('buildLifeRecordInjection — fire_pack 写绝对日期', () => {
 
         for (const stale of ['今日待服', '今日支出', '今日已练', '今日还没练', '今日暂无']) {
             expect(packed, `fire_pack 不该出现会过期的「${stale}」`).not.toContain(stale);
+        }
+    });
+});
+
+describe('个人待办注入', () => {
+    it('requires both role switches and only shares incomplete personal todos covering today', async () => {
+        const today = lifeToday();
+        const earlier = addLocalDays(today, -1);
+        const later = addLocalDays(today, 1);
+        const todo: Task = { id: 'life-todo-injection', title: '取快递', startDate: earlier, deadline: later, timeSlot: '晚上八点',
+            supervisorId: '', pactKind: 'personal', createdAt: 1, isCompleted: false, tone: 'gentle' };
+        const rows: Task[] = [todo,
+            { ...todo, id: 'life-todo-injection-done', title: '已完成的私事', isCompleted: true },
+            { ...todo, id: 'life-todo-injection-future', title: '未来的私事', startDate: later },
+            { ...todo, id: 'life-todo-injection-undated', title: '未排期的私事', startDate: undefined, deadline: undefined },
+            { ...todo, id: 'life-todo-injection-contract', title: '别的角色约定', pactKind: 'goal', supervisorId: 'role' },
+        ];
+        await DB.saveLifeRecordSettings({ id: 'main', hiddenModules: [] });
+        try {
+            await Promise.all(rows.map(row => DB.saveTask(row)));
+            const character = mkChar({ lifeRecordPeriodEnabled: false, lifeRecordMedEnabled: false,
+                lifeRecordExpenseEnabled: false, lifeRecordExerciseEnabled: false });
+            const enabled = { ...character, lifeRecordTodoEnabled: true };
+            expect(await buildLifeRecordInjection(character, '用户', { forFirePack: false })).toBe('');
+            expect(await buildLifeRecordInjection({ ...enabled, lifeRecordEnabled: false }, '用户', { forFirePack: false })).toBe('');
+            const live = await buildLifeRecordInjection(enabled, '用户', { forFirePack: false });
+            expect(live).toContain(`今日用户待办：晚上八点 取快递（${earlier} 至 ${later}）`);
+            expect(live).not.toMatch(/私事|别的角色约定|\[\[LIFE:/);
+            expect(await buildLifeRecordInjection(enabled, '用户', { forFirePack: true })).toContain(`${today}用户待办：`);
+        } finally {
+            await Promise.all(rows.map(row => DB.deleteTask(row.id)));
         }
     });
 });

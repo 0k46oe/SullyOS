@@ -9,13 +9,24 @@ import PerCharAvatarPicker from '../components/user/PerCharAvatarPicker';
 import TokenImg from '../components/os/TokenImg';
 import HomeFigureStudio from '../components/character/HomeFigureStudio';
 import { trackEvent } from '../utils/analytics';
+import { AppID } from '../types';
+import { useAppShortcut } from '../utils/appShortcutLaunch';
+import { PERSONAL_TODO_ENTRY } from '../utils/timeContract';
 
 const UserApp: React.FC = () => {
     const { closeApp, userProfile, updateUserProfile, addToast } = useOS();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [tab, setTab] = useState<'profile' | 'life'>('profile');
+    const [todoLaunch, setTodoLaunch] = useState<{ resourceId?: string }>();
     const [showFigures, setShowFigures] = useState(false);
     const {chooseAvatar, avatarCropDialog} = useAvatarCrop();
+
+    useAppShortcut(AppID.User, ({ entryId, resourceId }) => {
+        if (entryId !== PERSONAL_TODO_ENTRY) return;
+        setShowFigures(false);
+        setTab('life');
+        setTodoLaunch({ resourceId });
+    });
 
     const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -54,7 +65,7 @@ const UserApp: React.FC = () => {
                     {([['profile', '我的档案'], ['life', '生活记录']] as const).map(([key, label]) => (
                         <button
                             key={key}
-                            onClick={() => { setTab(key); trackEvent('切换个人档案标签页', { tab: key }); }}
+                            onClick={() => { setTab(key); if (key === 'profile') setTodoLaunch(undefined); trackEvent('切换个人档案标签页', { tab: key }); }}
                             className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
                                 tab === key ? 'bg-primary text-white shadow-sm' : 'bg-slate-100 text-slate-400'
                             }`}
@@ -66,7 +77,7 @@ const UserApp: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 pb-10 pt-5 space-y-5">
-                {tab === 'life' && <LifeRecordPanel />}
+                {tab === 'life' && <LifeRecordPanel todoLaunch={todoLaunch} />}
                 {tab === 'profile' && <>
 
                 {/* Profile name card */}

@@ -1715,20 +1715,26 @@ ${isInitialGeneration ? `
                                        ['lifeRecordMedEnabled', 'med', '药盒', '今日用药计划与打卡情况 + 代记「吃了 xx 药」'],
                                        ['lifeRecordExpenseEnabled', 'expense', '记账', '今日收支（与银行 App 打通）+ 代记花费与到账收入'],
                                        ['lifeRecordExerciseEnabled', 'exercise', '锻炼', '今日 / 本周锻炼情况 + 代记「做了 xx 运动」'],
-                                   ] as const).filter(([, moduleKey]) => !hiddenLifeModules.includes(moduleKey)).map(([field, , label, desc]) => (
+                                       ['lifeRecordTodoEnabled', 'todo', '待办', '只读取用户今天的未完成待办与时间备注，不代记'],
+                                   ] as const).filter(([, moduleKey]) => !hiddenLifeModules.includes(moduleKey)).map(([field, , label, desc]) => {
+                                       const enabled = field === 'lifeRecordTodoEnabled' ? formData[field] === true : formData[field] !== false;
+                                       return (
                                        <div key={field} className="flex items-center justify-between gap-3">
                                            <div className="min-w-0">
                                                <p className="text-xs font-bold text-slate-700">{label}</p>
                                                <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">{desc}</p>
                                            </div>
                                            <button
-                                               onClick={() => handleChange(field, formData[field] === false)}
-                                               className={`w-12 h-7 rounded-full transition-colors relative shrink-0 ${formData[field] !== false ? 'bg-primary' : 'bg-slate-200'}`}
+                                               type="button" role="switch" aria-label={`${label}注入`}
+                                               disabled={!formData.lifeRecordEnabled}
+                                               aria-checked={enabled} onClick={() => handleChange(field, !enabled)}
+                                               className={`w-12 h-7 rounded-full transition-colors relative shrink-0 ${enabled ? 'bg-primary' : 'bg-slate-200'}`}
                                            >
-                                               <div className={`absolute top-0.5 w-6 h-6 bg-white rounded-full shadow-md transition-transform ${formData[field] !== false ? 'translate-x-5' : 'translate-x-0.5'}`}></div>
+                                               <div className={`absolute top-0.5 w-6 h-6 bg-white rounded-full shadow-md transition-transform ${enabled ? 'translate-x-5' : 'translate-x-0.5'}`}></div>
                                            </button>
                                        </div>
-                                   ))}
+                                       );
+                                   })}
                                </div>
                            </div>
 

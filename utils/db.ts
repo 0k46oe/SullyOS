@@ -2349,14 +2349,22 @@ export const DB = {
 
   saveTask: async (task: Task): Promise<void> => {
       const db = await openDB();
-      const transaction = db.transaction(STORE_TASKS, 'readwrite');
-      transaction.objectStore(STORE_TASKS).put(task);
+      return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STORE_TASKS, 'readwrite');
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () => reject(transaction.error || new Error('任务保存失败'));
+          transaction.objectStore(STORE_TASKS).put(task);
+      });
   },
 
   deleteTask: async (id: string): Promise<void> => {
       const db = await openDB();
-      const transaction = db.transaction(STORE_TASKS, 'readwrite');
-      transaction.objectStore(STORE_TASKS).delete(id);
+      return new Promise((resolve, reject) => {
+          const transaction = db.transaction(STORE_TASKS, 'readwrite');
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () => reject(transaction.error || new Error('任务删除失败'));
+          transaction.objectStore(STORE_TASKS).delete(id);
+      });
   },
 
   getAllAnniversaries: async (): Promise<Anniversary[]> => {

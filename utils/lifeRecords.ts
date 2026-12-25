@@ -8,6 +8,7 @@ import {
 import { addLocalDays, getLocalDateKey } from './localDate';
 import { formatMoney } from './format';
 import { isExpense, ledgerTotals, parseLedgerAmount, transactionType } from './bankLedger';
+import { isPersonalTodo, todoCoversDate } from './timeContract';
 
 /**
  * 生活记录（档案 App：生理期 / 药盒 / 记账 / 锻炼）
@@ -28,6 +29,7 @@ import { isExpense, ledgerTotals, parseLedgerAmount, transactionType } from './b
 // ─── 开关 ───
 // 总开关 opt-in（默认关）；小开关默认开、受总开关统辖（开了总开关不用再逐个点四下）。
 export const isLifeRecordOn = (char: CharacterProfile): boolean => char.lifeRecordEnabled === true;
+export const isLifeTodoOn = (char: CharacterProfile): boolean => isLifeRecordOn(char) && char.lifeRecordTodoEnabled === true;
 
 export const isLifeModuleOn = (char: CharacterProfile, module: LifeRecordModule): boolean => {
     if (!isLifeRecordOn(char)) return false;
@@ -387,13 +389,23 @@ export const buildLifeRecordInjection = async (
     const settings = await DB.getLifeRecordSettings().catch(() => null);
     const hidden = getHiddenLifeModules(settings);
     const moduleActive = (m: LifeRecordModule) => isLifeModuleOn(char, m) && !hidden.has(m);
-    if (!(['period', 'med', 'expense', 'exercise'] as LifeRecordModule[]).some(moduleActive)) return '';
+    const includeTodo = isLifeTodoOn(char) && !settings?.hiddenModules?.some(module => String(module) === 'todo');
+    const hasOtherModules = (['period', 'med', 'expense', 'exercise'] as const).some(moduleActive);
+    if (!includeTodo && !hasOtherModules) return '';
 
-    const [records, plans, txs] = await Promise.all([
-        DB.getAllLifeRecords().catch(() => [] as LifeRecord[]),
+    const [records, plans, txs, tasks] = await Promise.all([
+        hasOtherModules ? DB.getAllLifeRecords().catch(() => [] as LifeRecord[]) : Promise.resolve([] as LifeRecord[]),
         moduleActive('med') ? DB.getAllMedPlans().catch(() => [] as MedPlan[]) : Promise.resolve([] as MedPlan[]),
         moduleActive('expense') ? DB.getAllTransactions().catch(() => [] as BankTransaction[]) : Promise.resolve([] as BankTransaction[]),
+        includeTodo ? DB.getAllTasks().catch(() => []) : Promise.resolve([]),
     ]);
+    const todos = tasks.filter(task => isPersonalTodo(task) && todoCoversDate(task, today)).map(task => {
+        const end = task.deadline?.slice(0, 10);
+        const range = task.startDate && end && task.startDate !== end ? `（${task.startDate} 至 ${end}）` : '';
+        const title = [task.timeSlot, task.title].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+        return `${title}${range}`;
+    });
+    if (!hasOtherModules && !todos.length) return '';
 
     let s = `\n### ${userName} 的生活记录（潜意识背景）\n`;
     s += `以下是 ${userName} 的近期生活状态。这些信息沉淀在你的潜意识里，是你理解 TA 的身体、情绪与状态的背景依据——**不要主动点破、不要逐条复述、不要表现得像在看报表**。只在自然的时机让关心自然流露（例如 TA 说累了，而你"隐约记得"TA 正处在生理期第 2 天）。\n\n`;
@@ -401,6 +413,7 @@ export const buildLifeRecordInjection = async (
     // fire_pack 里一律写绝对日期：这份摘要是打包那一刻存下来的，到点渲染时可能已经隔了
     // 几小时甚至几天，「今日待服」「第 N 天」那种说法会被角色照着念成过时的事实。
     const dataLines: string[] = [];
+    if (todos.length) dataLines.push(`${forFirePack ? today : '今日'}用户待办：${todos.join('；')}`);
     if (moduleActive('period')) dataLines.push(buildPeriodSummary(records, settings, today, forFirePack));
     if (moduleActive('med')) dataLines.push(buildMedSummary(plans, records, today, forFirePack));
     if (moduleActive('expense')) dataLines.push(buildExpenseSummary(txs, today, forFirePack));

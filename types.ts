@@ -191,6 +191,7 @@ export interface OSTheme {
   /** 默认桌面组件可见性；旧存档未设置时保持显示。随主题备份。 */
   launcherMusicVisible?: boolean;
   launcherImageVisible?: boolean;
+  launcherAnniversaryVisible?: boolean;
   /** 自定义透明图标是否保留原始轮廓并移除系统圆角底框。默认 false。 */
   preserveCustomIconOutlines?: boolean;
   /** 默认皮肤桌面「正在播放」音乐卡片改用浅色系样式（新安装默认 true）。 */
@@ -3248,6 +3249,7 @@ export interface CharacterProfile {
   lifeRecordMedEnabled?: boolean;       // 药盒
   lifeRecordExpenseEnabled?: boolean;   // 记账（打通银行 bank_transactions）
   lifeRecordExerciseEnabled?: boolean;  // 锻炼
+  lifeRecordTodoEnabled?: boolean;
 
   // Chat & Date voice TTS settings
   chatVoiceEnabled?: boolean;
@@ -3908,8 +3910,11 @@ export interface Task {
     id: string;
     title: string;
     supervisorId: string;
+    pactKind?: 'personal' | 'goal' | 'habit' | 'capsule' | 'appointment';
     tone: 'gentle' | 'strict' | 'tsundere';
+    startDate?: string;
     deadline?: string;
+    timeSlot?: string;
     isCompleted: boolean;
     completedAt?: number;
     createdAt: number;

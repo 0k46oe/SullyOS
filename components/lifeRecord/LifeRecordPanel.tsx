@@ -7,10 +7,12 @@ import { BankTransaction, LifeRecord, LifeRecordModule, LifeRecordSettings, MedP
 import {
     DEFAULT_CYCLE_LENGTH, DEFAULT_PERIOD_LENGTH, computePeriodStatus, getPeriodIntervals,
     isMedPlanDueToday, lifeAddDays, medFreqLabel, weekStartOf,
+    isLifeTodoOn,
 } from '../../utils/lifeRecords';
 import { useLocalDateKey } from '../../hooks/useLocalDateKey';
 import { markAmsgStateDirtyForAll } from '../../utils/amsgStateSync';
 import { formatMoney, sumMoney } from '../../utils/format';
+import PersonalTodoModule from './PersonalTodoModule';
 
 /**
  * 档案 App「生活记录」面板 —— 复古优雅浅色系，但四个模块各有独立版式：
@@ -43,7 +45,12 @@ const iconStroke = (accent: string): React.SVGProps<SVGSVGElement> => ({
     width: 17, height: 17,
 });
 
-const THEMES: Record<LifeRecordModule, ModuleTheme> = {
+const THEMES: Record<LifeRecordModule | 'todo', ModuleTheme> = {
+    todo: {
+        cn: '待办', en: 'TODO', accent: '#4982b8', deep: '#2f567a', soft: '#c7dff1',
+        paper: 'linear-gradient(160deg,#f7fbff 0%,#edf5fb 100%)',
+        icon: <svg {...iconStroke('#4982b8')}><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8 12 3 3 5-6" /></svg>,
+    },
     period: {
         cn: '生理期', en: 'CYCLE', accent: '#a34a5e', deep: '#7d3646', soft: '#e7c3ca',
         paper: 'linear-gradient(160deg,#fdf8f6 0%,#faeef0 100%)',
@@ -200,13 +207,14 @@ const inkInputStyle = (theme: ModuleTheme): React.CSSProperties => ({
     borderBottom: `1px solid ${theme.soft}`, fontFamily: SERIF, color: INK, borderRadius: 0,
 });
 
-const useLongPress = (onLongPress: () => void, ms = 600) => {
+const useLongPress = (onLongPress?: () => void, ms = 600) => {
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const origin = useRef({ x: 0, y: 0 });
     const clear = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
     useEffect(() => clear, []);
     return {
         onPointerDown: (e: React.PointerEvent) => {
+            if (!onLongPress) return;
             origin.current = { x: e.clientX, y: e.clientY };
             clear();
             timer.current = setTimeout(onLongPress, ms);
@@ -222,16 +230,18 @@ const useLongPress = (onLongPress: () => void, ms = 600) => {
 };
 
 const ModuleTab: React.FC<{
-    module: LifeRecordModule;
+    module: LifeRecordModule | 'todo';
     active: boolean;
     onSelect: () => void;
-    onRequestHide: () => void;
+    onRequestHide?: () => void;
 }> = ({ module, active, onSelect, onRequestHide }) => {
     const theme = THEMES[module];
     const longPress = useLongPress(onRequestHide);
     return (
         <button
             {...longPress}
+            type="button"
+            aria-pressed={active}
             onClick={onSelect}
             className="flex-1 select-none touch-manipulation flex flex-col items-center gap-1 pt-2.5 pb-2 rounded-[4px] transition-all active:scale-[0.97]"
             style={active ? {
@@ -259,9 +269,15 @@ const ModuleTab: React.FC<{
 
 // ─── 主面板 ───
 
-const LifeRecordPanel: React.FC = () => {
+const LifeRecordPanel: React.FC<{ todoLaunch?: { resourceId?: string } }> = ({ todoLaunch }) => {
     const { addToast, characters, userProfile, groups, realtimeConfig } = useOS();
-    const [tab, setTab] = useState<LifeRecordModule>('period');
+    const [tab, setTab] = useState<LifeRecordModule | 'todo'>(todoLaunch ? 'todo' : 'period');
+    const [todoTarget, setTodoTarget] = useState(todoLaunch);
+    useEffect(() => {
+        if (!todoLaunch) return;
+        setTab('todo');
+        setTodoTarget(todoLaunch);
+    }, [todoLaunch]);
     const [records, setRecords] = useState<LifeRecord[]>([]);
     const [plans, setPlans] = useState<MedPlan[]>([]);
     const [settings, setSettings] = useState<LifeRecordSettings | null>(null);
@@ -316,7 +332,7 @@ const LifeRecordPanel: React.FC = () => {
     const visibleModules = useMemo(() => MODULE_ORDER.filter(m => !hiddenModules.includes(m)), [hiddenModules]);
 
     useEffect(() => {
-        if (hiddenModules.includes(tab) && visibleModules.length > 0) setTab(visibleModules[0]);
+        if (tab !== 'todo' && hiddenModules.includes(tab)) setTab(visibleModules[0] ?? 'todo');
     }, [hiddenModules, tab, visibleModules]);
 
     const confirmHide = async (m: LifeRecordModule) => {
@@ -560,7 +576,7 @@ const LifeRecordPanel: React.FC = () => {
         addToast(recordDate === today ? '已记录锻炼' : `已补记：${fmtCN(recordDate)} 锻炼`, 'success');
     };
 
-    if (!loaded) return <div className="py-16 text-center text-xs text-slate-300" style={{ fontFamily: SERIF }}>翻开记事簿…</div>;
+    if (!loaded && tab !== 'todo') return <div className="py-16 text-center text-xs text-slate-300" style={{ fontFamily: SERIF }}>翻开记事簿…</div>;
 
     const accentBtn = (t: ModuleTheme): React.CSSProperties => ({
         background: t.accent, color: '#fdfbf7', fontFamily: SERIF,
@@ -569,35 +585,31 @@ const LifeRecordPanel: React.FC = () => {
 
     return (
         <div className="space-y-4">
-            {visibleModules.length > 0 && (
-                <div className="flex gap-1.5 rounded-[6px] p-1.5"
+                <div className="flex gap-1.5 rounded-[6px] p-1.5" aria-label="生活记录分类" role="group"
                     style={{ background: '#f2ede4', border: '1px solid #e5ddcd', boxShadow: 'inset 0 1px 3px #0000000a' }}>
                     {visibleModules.map(m => (
                         <ModuleTab
                             key={m}
                             module={m}
                             active={tab === m}
-                            onSelect={() => setTab(m)}
+                            onSelect={() => { setTab(m); setTodoTarget(undefined); }}
                             onRequestHide={() => setHideCandidate(m)}
                         />
                     ))}
+                    <ModuleTab module="todo" active={tab === 'todo'} onSelect={() => setTab('todo')} />
                 </div>
-            )}
 
-            {tab !== 'period' && visibleModules.includes(tab) && (
+            {tab === 'todo' && <PersonalTodoModule launch={todoTarget} onChanged={() => markAmsgStateDirtyForAll({
+                characters: characters.filter(isLifeTodoOn), userProfile, groups, realtimeConfig,
+            })} />}
+
+            {tab !== 'period' && tab !== 'todo' && visibleModules.includes(tab) && (
                 <RecordDateBar
                     theme={THEMES[tab]}
                     date={recordDate}
                     today={today}
                     onChange={setRecordDate}
                 />
-            )}
-
-            {visibleModules.length === 0 && (
-                <LedgerCard theme={THEMES.expense} className="text-center py-10">
-                    <div className="text-2xl mb-2" style={{ color: FAINT }}>❧</div>
-                    <p className="text-xs" style={{ fontFamily: SERIF, color: FADE }}>所有功能均已隐藏</p>
-                </LedgerCard>
             )}
 
             {/* ═══ 生理期 ═══ */}
