@@ -275,5 +275,8 @@ export default function NavigationBall() {
     {apiPickerOpen && <React.Suspense fallback={<p role="status" className="absolute bottom-4 left-4 rounded-xl bg-white p-3 text-xs text-slate-500">正在打开 API 预设…</p>}>
       <NavigationApiSwitcher onClose={() => setApiPickerOpen(false)} onOpenSettings={() => { setApiPickerOpen(false); openSettingsAt('api'); }} />
     </React.Suspense>}
+    {apiLogOpen && <React.Suspense fallback={<p role="status" className="absolute bottom-4 left-4 rounded-xl bg-white p-3 text-xs text-slate-500">正在打开 API 调用记录…</p>}>
+      <NavigationApiCallLog onClose={() => setApiLogOpen(false)} />
+    </React.Suspense>}
   </> : null;
 }
