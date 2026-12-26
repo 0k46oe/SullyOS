@@ -3,7 +3,7 @@ import { useOS } from '../../context/OSContext';
 import { NAVIGATION_SLOT_APPS, NAVIGATION_BALL_POSITION_KEY, subscribeNavigationBallPositionReset, useNavigationBallEnabled, useNavigationBallSlots, useNavigationPickerOpen } from '../../utils/navigationBall';
 import { AppID } from '../../types';
 import { Icons } from '../../constants';
-import { ArrowUUpLeft, GearSix, House, PlugsConnected, Plus, SlidersHorizontal, X } from '@phosphor-icons/react';
+import { ArrowUUpLeft, ClipboardText, GearSix, House, PlugsConnected, Plus, SlidersHorizontal, X } from '@phosphor-icons/react';
 import { requestSettingsFocus } from '../../utils/settingsNavigation';
 import { describeNavigationShortcut, type NavigationShortcut, type ShortcutCharacter } from '../../utils/navigationShortcuts';
 import { launchNavigationShortcut } from '../../utils/navigationShortcutLaunch';
@@ -248,7 +248,7 @@ export function DraggableNavigationBall({ onBack, onHome, onApi, onApiLog, onSho
       style={{ left: panelLeft, top: panelTop, width: panelWidth, maxHeight: availableHeight, overflowY: 'auto' }}>
       {slotButton(0)}
       <button type="button" onClick={() => run(onApi)}><PlugsConnected className="navigation-ball-action-icon" /><span>{apiLabel}</span></button>
-      <button type="button" aria-label="API调用记录" onClick={() => run(onApiLog)}><ArrowUUpLeft className="navigation-ball-action-icon" /><span>API调用记录</span></button>
+      <button type="button" aria-label="API调用记录" onClick={() => run(onApiLog)}><ClipboardText className="navigation-ball-action-icon" /><span>API调用记录</span></button>
       {slotButton(1)}
       <button type="button" aria-label="回到桌面" onClick={() => run(onHome)}><House className="navigation-ball-action-icon" /><span>桌面</span></button>
       {slotButton(2)}
