@@ -81,3 +81,11 @@
 .navigation-ball-panel>button:active{transform:scale(.94)}
 @keyframes navigation-panel-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.navigation-ball-panel{animation:none}.navigation-ball-panel>button{transition:none}}
+
+.navigation-api-log-dialog{display:flex;flex-direction:column;padding:0;}
+.navigation-api-log-dialog[open]{display:flex;}
+.navigation-api-log-body{padding:16px 20px 18px;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d9d0e4 transparent;}
+.navigation-api-log-body>section{display:flex;flex-direction:column;gap:12px;}
+.navigation-api-log-body>section>h3{margin:0;color:#75658a;font-size:13px;font-weight:650;letter-spacing:.2px;}
+.navigation-api-log-body>section>div:last-child{padding-top:8px;}
+@media(max-width:350px){.navigation-api-log-body{padding:14px 14px 16px;}}
