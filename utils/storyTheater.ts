@@ -527,9 +527,9 @@ const mergeNightScreeningBackstageAndDebts = (document: StoryTheaterPresetDocume
 
 export const BUILTIN_NIGHT_SCREENING_PRESET: StoryTheaterPreset = {
     id: 'builtin-night-screening',
-    name: '糯米鸡｜夜班放映室 V6.27',
+    name: '糯米鸡｜夜班放映室 V6.30',
     format: 'sullyos-story-preset',
-    document: mergeNightScreeningBackstageAndDebts(normalizeDocument(nightScreeningV627, '糯米鸡｜夜班放映室 V6.27')),
+    document: mergeNightScreeningBackstageAndDebts(normalizeDocument(nightScreeningV627, '糯米鸡｜夜班放映室 V6.30')),
     builtIn: true,
     createdAt: 0,
     updatedAt: 0,
