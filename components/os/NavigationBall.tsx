@@ -15,6 +15,7 @@ import { CLAWD_STANDARD_FORM_SCALE, useNavigationPetForm, useNavigationPetPrefer
 import NavigationPetControls from './NavigationPetControls';
 import './NavigationBall.css';
 const NavigationApiSwitcher = React.lazy(() => import('./NavigationApiSwitcher'));
+const NavigationApiCallLog = React.lazy(() => import('./NavigationApiCallLog'));
 
 const POSITION_KEY = NAVIGATION_BALL_POSITION_KEY;
 const POSITION_MIGRATION_KEY = `${POSITION_KEY}_clawd_edge_v1`;
@@ -114,12 +115,12 @@ function clampRenderedBallPosition(x: number, y: number, bounds: ReturnType<type
   return { x: visible.x + overflow, y: visible.y + overflow };
 }
 type NavigationActions = {
-  onBack: () => void; onHome: () => void; onApi: () => void;
+  onBack: () => void; onHome: () => void; onApi: () => void; onApiLog: () => void;
   onShortcut: (shortcut: NavigationShortcut) => void; onConfigure: () => void;
   characters?: readonly ShortcutCharacter[];
   apiLabel?: string;
 };
-export function DraggableNavigationBall({ onBack, onHome, onApi, onShortcut, onConfigure, characters = [], apiLabel = 'API 配置' }: NavigationActions) {
+export function DraggableNavigationBall({ onBack, onHome, onApi, onApiLog, onShortcut, onConfigure, characters = [], apiLabel = 'API 配置' }: NavigationActions) {
   const slots = useNavigationBallSlots();
   const appearance = useNavigationBallAppearance();
   const pet = useNavigationPetPreferences();
@@ -247,7 +248,7 @@ export function DraggableNavigationBall({ onBack, onHome, onApi, onShortcut, onC
       style={{ left: panelLeft, top: panelTop, width: panelWidth, maxHeight: availableHeight, overflowY: 'auto' }}>
       {slotButton(0)}
       <button type="button" onClick={() => run(onApi)}><PlugsConnected className="navigation-ball-action-icon" /><span>{apiLabel}</span></button>
-      <button type="button" aria-label="返回上一级" onClick={() => run(onBack)}><ArrowUUpLeft className="navigation-ball-action-icon" /><span>上一级</span></button>
+      <button type="button" aria-label="API调用记录" onClick={() => run(onApiLog)}><ArrowUUpLeft className="navigation-ball-action-icon" /><span>API调用记录</span></button>
       {slotButton(1)}
       <button type="button" aria-label="回到桌面" onClick={() => run(onHome)}><House className="navigation-ball-action-icon" /><span>桌面</span></button>
       {slotButton(2)}
@@ -263,9 +264,10 @@ export default function NavigationBall() {
   const pickerOpen = useNavigationPickerOpen();
   const { isLocked, handleBack, closeApp, openApp, characters = [], setActiveCharacterId, addToast, apiPresets = [], activeApp, activeCharacterId } = useOS();
   const [apiPickerOpen, setApiPickerOpen] = useState(false);
-  useEffect(() => { setApiPickerOpen(false); }, [enabled, isLocked, pickerOpen, activeApp, activeCharacterId]);
+  const [apiLogOpen, setApiLogOpen] = useState(false);
+  useEffect(() => { setApiPickerOpen(false); setApiLogOpen(false); }, [enabled, isLocked, pickerOpen, activeApp, activeCharacterId]);
   const openSettingsAt = (target: 'api' | 'navigation') => { requestSettingsFocus(target); openApp(AppID.Settings); };
-  return enabled && !isLocked && !pickerOpen ? <><DraggableNavigationBall onBack={handleBack} onHome={closeApp}
+  return enabled && !isLocked && !pickerOpen ? <><DraggableNavigationBall onBack={handleBack} onHome={closeApp} onApiLog={() => setApiLogOpen(true)}
     onApi={() => apiPresets.length ? setApiPickerOpen(true) : openSettingsAt('api')} characters={characters} apiLabel={apiPresets.length ? '切换 API' : 'API 配置'}
     onShortcut={shortcut => launchNavigationShortcut(shortcut, { characters, openApp, setActiveCharacterId,
       onMissingTarget: () => { addToast('这个角色已不存在，请重新设置槽位', 'error'); openSettingsAt('navigation'); } })}
