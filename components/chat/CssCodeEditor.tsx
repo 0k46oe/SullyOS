@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowsOutSimple, CaretDown, CaretUp, Check, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { ArrowsOutSimple, CaretDown, CaretUp, Check, CursorClick, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import { portableCssImages } from '../../utils/cssImageAssets';
 import { compactCssImages } from '../../utils/cssImagePlaceholders';
+import { focusLastRule, lastRuleCaret, useElementPick, type PickEditor } from '../../utils/elementPickSession';
 import {
     computeTextareaScrollTop,
     countCssLines,
@@ -27,8 +28,9 @@ export interface CssCodeExpandModalProps {
     disabled?: boolean;
     tone?: CssCodeEditorTone;
     focusSearchOnOpen?: boolean;
-    initialSelection?: [number, number] | null;
+    initialSelection?: [number, number] | 'last-rule' | null;
     validationErrors?: string[];
+    pickElement?: { start: (expanded: boolean) => void; loading: boolean };
 }
 
 function measureTextareaOffsetTop(textarea: HTMLTextAreaElement, text: string, start: number, end: number): number | null {
@@ -116,6 +118,7 @@ export function CssCodeExpandModal({
     focusSearchOnOpen = false,
     initialSelection = null,
     validationErrors,
+    pickElement,
 }: CssCodeExpandModalProps) {
     const compact = useMemo(() => compactCssImages(value), [value]);
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -180,7 +183,10 @@ export function CssCodeExpandModal({
         }
 
         const editor = editorRef.current;
-        if (editor && initialSelection) {
+        if (editor && initialSelection === 'last-rule') {
+            focusLastRule(editor);
+            cursorRef.current = lastRuleCaret(editor.value);
+        } else if (editor && Array.isArray(initialSelection)) {
             const max = compact.text.length;
             const start = Math.max(0, Math.min(initialSelection[0], max));
             const end = Math.max(start, Math.min(initialSelection[1], max));
@@ -312,6 +318,10 @@ export function CssCodeExpandModal({
                         <h2>{title}</h2>
                         <small>{lineCount > 0 ? `共 ${lineCount} 行 · ${compact.text.length} 字` : '暂无代码'}</small>
                     </div>
+                    {pickElement && <button type="button" className="css-code-dialog-close css-code-pick-btn" disabled={disabled || pickElement.loading} onClick={() => pickElement.start(true)}>
+                        <CursorClick size={16} aria-hidden="true" />
+                        <span>选择元素</span>
+                    </button>}
                     <button type="button" className="css-code-dialog-close" onClick={handleClose}>
                         <Check size={16} weight="bold" aria-hidden="true" />
                         <span>收起</span>
@@ -458,6 +468,7 @@ export interface CssCodeEditorProps extends Omit<React.TextareaHTMLAttributes<HT
     validationErrors?: string[];
     enableExpand?: boolean;
     onExpandedChange?: (open: boolean) => void;
+    pick?: { editor: PickEditor; field: string };
 }
 
 export default function CssCodeEditor({
@@ -468,12 +479,13 @@ export default function CssCodeEditor({
     validationErrors,
     enableExpand = false,
     onExpandedChange,
+    pick,
     ...props
 }: CssCodeEditorProps) {
     const compact = useMemo(() => compactCssImages(value), [value]);
     const lineCount = useMemo(() => enableExpand ? countCssLines(compact.text) : 0, [compact.text, enableExpand]);
     const [notice, setNotice] = useState('');
-    const [expandState, setExpandState] = useState<{ open: boolean; focusSearch: boolean }>({ open: false, focusSearch: false });
+    const [expandState, setExpandState] = useState<{ open: boolean; focusSearch: boolean; afterPick?: boolean }>({ open: false, focusSearch: false });
 
     const inlineRef = useRef<HTMLTextAreaElement>(null);
     const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -481,14 +493,19 @@ export default function CssCodeEditor({
 
     const modalTitle = title || (typeof props['aria-label'] === 'string' && props['aria-label']) || 'CSS 代码';
 
+    const pickElement = useElementPick({
+        editor: pick?.editor, field: pick?.field ?? '', value, onChange, textarea: inlineRef,
+        expand: inserted => { setExpandState({ open: true, focusSearch: false, afterPick: inserted }); onExpandedChange?.(true); },
+    });
+
     const openExpanded = (focusSearch: boolean, button: HTMLButtonElement | null) => {
         triggerRef.current = button;
-        setExpandState({ open: true, focusSearch });
+        setExpandState({ open: true, focusSearch, afterPick: false });
         onExpandedChange?.(true);
     };
 
     const handleExpandedClose = useCallback((selection?: [number, number]) => {
-        setExpandState({ open: false, focusSearch: false });
+        setExpandState({ open: false, focusSearch: false, afterPick: false });
         onExpandedChange?.(false);
         if (selection) {
             selectionRef.current = selection;
@@ -520,11 +537,15 @@ export default function CssCodeEditor({
             <div className="css-code-toolbar">
                 {lineCount > 0 && <span className="css-code-meta">共 {lineCount} 行</span>}
                 <div className="css-code-toolbar-actions">
+                    {pickElement && <button type="button" className="css-code-toolbar-btn css-code-pick-btn" disabled={props.disabled || pickElement.loading} onClick={() => pickElement.start(false)}>
+                        <CursorClick size={14} aria-hidden="true" />
+                        <span>选择元素</span>
+                    </button>}
                     <button
                         type="button"
                         className="css-code-toolbar-btn"
                         disabled={props.disabled}
-                        aria-label={`搜索${modalTitle}`}
+                        aria-label={`搜索${modalTitle}`
                         onClick={event => openExpanded(true, event.currentTarget)}
                     >
                         <MagnifyingGlass size={14} aria-hidden="true" />
@@ -569,8 +590,9 @@ export default function CssCodeEditor({
                 disabled={props.disabled}
                 tone={tone}
                 focusSearchOnOpen={expandState.focusSearch}
-                initialSelection={selectionRef.current}
+                initialSelection={expandState.afterPick ? 'last-rule' : selectionRef.current}
                 validationErrors={validationErrors}
+                pickElement={pickElement}
             />}
         </div>
     );
