@@ -1,6 +1,6 @@
 import React, { Component, lazy, Suspense, type ReactNode } from 'react';
 import { useOS } from '../../context/OSContext';
-import { trackElementPickFailure } from '../../utils/beautyAnalytics';
+import { trackElementPickFailure } from '../../utils/beautyElementPickAnalytics';
 import { endElementPick, loadElementPicker, openModals, returnFromElementPick, useElementPickSession } from '../../utils/elementPickSession';
 
 // 只在 loadElementPicker 成功后才会渲染到这里，不会停在加载失败上
