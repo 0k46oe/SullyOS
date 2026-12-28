@@ -124,6 +124,7 @@ import { canHideShellBackdropWhenSettled, useReducedBlur } from '../utils/blurPo
 import AppErrorBoundary from './os/AppErrorBoundary';
 import GlobalMiniPlayer from './os/GlobalMiniPlayer';
 import NavigationBall from './os/NavigationBall';
+import ElementPickerSlot from './os/ElementPickerSlot';
 import PersonaSimIndicator from './os/PersonaSimIndicator';
 import DreamSimIndicator from './os/DreamSimIndicator';
 import ErrorDialog from './os/ErrorDialog';
@@ -1206,6 +1207,7 @@ const PhoneShell: React.FC = () => {
 
        {/* Anchor the draggable ball to the full device shell, outside the safe-area content layer. */}
        <NavigationBall />
+       <ElementPickerSlot />
 
        {/* Global error dialog (长报错走它, 替代单行 toast) */}
        <RecalledSoundNotice />
