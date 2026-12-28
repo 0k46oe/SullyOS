@@ -17,7 +17,8 @@ const named=(element:Element|null,scope:PickScope):{element:Element;name:string;
   }
   return null;
 };
-export const pickUp=(element:Element)=>named(element.parentElement??null,{name:'白框',test:()=>true})?.element??null;
+const parentOf=(element:Element):Element|null=>element.parentElement??((element.getRootNode() as Partial<ShadowRoot>).host as Element|null)??null;
+export const pickUp=(element:Element)=>named(parentOf(element),{name:'白框',test:()=>true})?.element??null;
 export function pickDown(element:Element,tapped:Element,point:{x:number;y:number}):Element|null{
   const nodes=[...element.querySelectorAll('[class]')].filter(node=>[...node.classList].some(name=>!!describeChatClass(name))&&pickUp(node)===element);
   return nodes.find(node=>node.contains(tapped))??nodes.find(node=>{const r=node.getBoundingClientRect();return point.x>=r.left&&point.x<=r.right&&point.y>=r.top&&point.y<=r.bottom;})??nodes[0]??null;
