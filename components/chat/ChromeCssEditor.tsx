@@ -4,6 +4,7 @@ import BeautyPresetPreview from '../share/BeautyPresetPreview';
 import {WHITEBOX_AI_PROMPT as AI_PROMPT} from '../../utils/chatWhitebox';
 import {portableCssImages} from '../../utils/cssImageAssets';
 import React, { useEffect, useRef, useState } from 'react';
+import { useElementPick, usePickDraft } from '../../utils/elementPickSession';
 import { DB } from '../../utils/db';
 import { shareOrDownloadFile } from '../../utils/shareExport';
 import { readShareText } from '../../utils/pngShare';
@@ -239,8 +240,9 @@ const copyText = async (text: string): Promise<boolean> => {
 const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void }> = ({ value: savedValue, onChange }) => {
     // 打字时只改本地草稿，停手 600ms / 失焦 / 关闭时才真正保存。
     // 之前每敲一个字都整段写库 + 聊天页重套整段样式，CSS 很长时手机会卡死闪退。
-    const [draft, setDraft] = useState(savedValue);
     const draftRef = useRef(savedValue);
+    const restoredDraft = usePickDraft('whitebox-css-editor', () => ({ draft: draftRef.current }));
+    const [draft, setDraft] = useState(() => restoredDraft?.draft ?? savedValue);
     const lastSentRef = useRef(savedValue);
     const timerRef = useRef<number | null>(null);
     const onChangeRef = useRef(onChange);
@@ -265,6 +267,7 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     // 键盘弹出后把输入框滚到可见区域中间
     const revealTextarea = () => window.setTimeout(() => textareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    const pickElement = useElementPick({ editor: 'whitebox', field: 'whitebox-css', value, onChange: commit, textarea: textareaRef, expand: () => {} });
     const [exportMode,setExportMode]=useState<'current'|'batch'|null>(null);
     const [exportCredit,setExportCredit]=useState(()=>{try{return JSON.parse(localStorage.getItem('sully-beauty-author-defaults-v1')||'{}').credit||'';}catch{return '';}});
     const [exportNotice,setExportNotice]=useState('');
@@ -415,6 +418,10 @@ const ChromeCssEditor: React.FC<{ value: string; onChange: (css: string) => void
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-slate-500">CSS 代码 <span className="font-normal text-slate-400">· 可手改 / 粘贴</span></span>
                     <div className="flex items-center gap-1">
+                        {pickElement && <button type="button" disabled={pickElement.loading} onClick={() => pickElement.start(false)}
+                            className="rounded-lg px-2 py-1 text-[10px] font-semibold text-emerald-600 hover:bg-emerald-50 disabled:opacity-50">
+                            {pickElement.loading ? '正在准备…' : '选择元素'}
+                        </button>}
                         <FileOrImageImport onChange={handleTxtImport} className="rounded-lg px-2 py-1 text-[10px] font-semibold text-indigo-500 hover:bg-indigo-50" />
                         <button onClick={handleTxtExport} disabled={!value.trim()} className={`rounded-lg px-2 py-1 text-[10px] font-semibold ${value.trim() ? 'text-indigo-500 hover:bg-indigo-50' : 'text-slate-300'}`}>导出分享</button>
                         {value && <button onClick={() => commit('')} className="rounded-lg px-2 py-1 text-[10px] font-semibold text-rose-400 hover:bg-rose-50 hover:text-rose-500">清空</button>}
