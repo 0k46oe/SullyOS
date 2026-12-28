@@ -1,6 +1,6 @@
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {AppID} from '../types';
-import {trackElementPick,trackElementPickFailure} from './beautyAnalytics';
+import {trackElementPick,trackElementPickFailure} from './beautyElementPickAnalytics';
 
 export type PickEditor='whitebox';
 export interface PickOrigin {appId:AppID;characterId?:string;groupId?:string;close:()=>void;onError:(message:string)=>void;}
