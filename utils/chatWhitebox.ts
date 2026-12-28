@@ -1,7 +1,10 @@
 import {SCHEDULE_CUSTOM_CSS_SELECTOR_GROUPS} from './scheduleAppearance';
 export const PSYCHE_SELECTOR_GROUPS = [{
   label: '心象卡全部结构',
-  selectors: ['.sully-psyche', '.sully-psyche-card', '.sully-psyche-title', '.sully-psyche-preview', '.sully-psyche-body'],
+  selectors: ['.sully-psyche', '.sully-psyche-card', '.sully-psyche-title', '.sully-psyche-subtitle', '.sully-psyche-status', '.sully-psyche-preview', '.sully-psyche-body', '.sully-psyche-parallel', '.sully-psyche-parallel-pair', '.sully-psyche-parallel-original', '.sully-psyche-parallel-translation', '.sully-psyche-translation-tools', '.sully-psyche-view-switch', '.sully-psyche-translation-error'],
+}, {
+  label: '心象操作键与操作菜单（菜单是独立弹窗，选择器前不加卡片）',
+  selectors: ['.sully-psyche-actions-button', '.sully-psyche-actions', '.sully-psyche-actions-title', '.sully-psyche-actions-item', '.sully-psyche-actions-cancel'],
 }] as const;
 
 
