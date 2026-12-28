@@ -4,6 +4,7 @@ import type {WardrobeUsageReader} from '../../utils/wardrobeUsage';
 import { useLocalBackHandler } from '../../hooks/useLocalBackHandler';
 import {MEETING_APPEARANCES} from '../../utils/meetingAppearance';
 import CssCodeEditor from './CssCodeEditor';
+import { usePickDraft } from '../../utils/elementPickSession';
 import AvatarFrameImageEditor from './AvatarFrameImageEditor';
 import {trackBeauty} from '../../utils/beautyAnalytics';
 import OutfitCollection from './OutfitCollection';
@@ -28,24 +29,32 @@ import './DecorationDraftEditor.css';
 import {DECORATION_WORKSHOPS,workshopCss,replaceWorkshopCss,projectWorkshopPreset,checkWorkshopCss,workshopPrompt,type DecorationWorkshop} from '../../utils/decorationWorkshop';
 type Shelf=DecorationWorkshop;
 const shelves=DECORATION_WORKSHOPS;
+interface PickedDraft {
+ draft:DecorationPreset;extraCss:string;origins:Record<string,DecorationOrigin>;labels:Partial<Record<Shelf,string>>;
+ avatarShelfTarget:AvatarFrameTarget;avatarSideLabels:{user?:string;ai?:string};editCurrentPsyche:boolean;
+ category:Shelf;shelf:Shelf|null;query:string;page:number;update:boolean;
+ outfitOpen:boolean;deleteOutfit:WardrobeEntry|null;sideOpen:boolean;saveOpen:boolean;layoutOpen:boolean;
+}
 interface Props {getUsage?:WardrobeUsageReader;outfits?:WardrobeEntry[];onOutfitsChange?:()=>Promise<void>;preset:DecorationPreset;origin:DecorationOrigin;initialOrigins?:Record<string,DecorationOrigin>;originalKey?:string;theme:OSTheme;sources:WardrobeEntry[];onOpenWorkshop:()=>void;onClose:()=>void;onSaved:(preset:DecorationPreset,list?:LibraryDecoration[])=>void;onShareSaved?:(id:string)=>Promise<void>;maker?:Shelf;characterName?:string;onApply?:(preset:DecorationPreset,origin:DecorationOrigin)=>void|Promise<void>}
 export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChange,preset,origin,initialOrigins,originalKey,theme,sources,onOpenWorkshop,onClose,onSaved,onShareSaved,maker,characterName,onApply}:Props){
  const {ref:editorRef,editingCss}=useDecorationEditorViewport();
+ const pickKey='draft-editor:'+(maker||'outfit');
+ const picked=usePickDraft(pickKey,():PickedDraft=>({draft,extraCss,origins,labels,avatarShelfTarget,avatarSideLabels,editCurrentPsyche,category,shelf,query,page,update,outfitOpen,deleteOutfit,sideOpen,saveOpen,layoutOpen}));
  const [expandedCss,setExpandedCss]=useState(false);
- const [draft,setDraft]=useState(()=>structuredClone(preset));
- const [extraCss,setExtraCss]=useState('');
- const [origins,setOrigins]=useState<Record<string,DecorationOrigin>>(()=>initialOrigins!==undefined?{...initialOrigins}:Object.fromEntries(Object.keys(preset.parts).map(key=>[key,origin])));
- const [labels,setLabels]=useState<Partial<Record<Shelf,string>>>({});
- const [avatarShelfTarget,setAvatarShelfTarget]=useState<AvatarFrameTarget>('both');
- const [avatarSideLabels,setAvatarSideLabels]=useState<{user?:string;ai?:string}>({});
- const [outfitOpen,setOutfitOpen]=useState(false);const [deleteOutfit,setDeleteOutfit]=useState<WardrobeEntry|null>(null);
- const [sideOpen,setSideOpen]=useState(false);const [saveOpen,setSaveOpen]=useState(false);
- const [layoutOpen,setLayoutOpen]=useState(false);
- const [editCurrentPsyche,setEditCurrentPsyche]=useState(false);
- const [category,setCategory]=useState<Shelf>(maker||'whitebox');
- const [shelf,setShelf]=useState<Shelf|null>(null);
- const [query,setQuery]=useState('');const [page,setPage]=useState(0);
- const [update,setUpdate]=useState(!!originalKey&&['self','remix'].includes(origin.kind));const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
+ const [draft,setDraft]=useState(()=>picked?.draft??structuredClone(preset));
+ const [extraCss,setExtraCss]=useState(()=>picked?.extraCss??'');
+ const [origins,setOrigins]=useState<Record<string,DecorationOrigin>>(()=>picked?.origins??(initialOrigins!==undefined?{...initialOrigins}:Object.fromEntries(Object.keys(preset.parts).map(key=>[key,origin]))));
+ const [labels,setLabels]=useState<Partial<Record<Shelf,string>>>(()=>picked?.labels??{});
+ const [avatarShelfTarget,setAvatarShelfTarget]=useState<AvatarFrameTarget>(()=>picked?.avatarShelfTarget??'both');
+ const [avatarSideLabels,setAvatarSideLabels]=useState<{user?:string;ai?:string}>(()=>picked?.avatarSideLabels??{});
+ const [outfitOpen,setOutfitOpen]=useState(()=>picked?.outfitOpen??false);const [deleteOutfit,setDeleteOutfit]=useState<WardrobeEntry|null>(()=>picked?.deleteOutfit??null);
+ const [sideOpen,setSideOpen]=useState(()=>picked?.sideOpen??false);const [saveOpen,setSaveOpen]=useState(()=>picked?.saveOpen??false);
+ const [layoutOpen,setLayoutOpen]=useState(()=>picked?.layoutOpen??false);
+ const [editCurrentPsyche,setEditCurrentPsyche]=useState(()=>picked?.editCurrentPsyche??false);
+ const [category,setCategory]=useState<Shelf>(()=>picked?.category??(maker||'whitebox'));
+ const [shelf,setShelf]=useState<Shelf|null>(()=>picked?.shelf??null);
+ const [query,setQuery]=useState(()=>picked?.query??'');const [page,setPage]=useState(()=>picked?.page??0);
+ const [update,setUpdate]=useState(()=>picked?.update??(!!originalKey&&['self','remix'].includes(origin.kind)));const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
  const combinedOrigin=useMemo(()=>combineDecorationOrigins(Object.values(origins)),[origins]);
  useLocalBackHandler(()=>{
    if(busy)return true;
@@ -189,8 +198,8 @@ export default function DecorationDraftEditor({getUsage,outfits=[],onOutfitsChan
       <button onClick={async()=>{try{await navigator.clipboard.writeText(workshopPrompt(category));setNotice('已复制当前分类提示词');}catch{setError('复制失败');}}}>复制 AI 提示词</button>
       {category==='avatar'&&<AvatarFrameImageEditor css={categoryCss} disabled={busy} onChange={setCategoryCss} onBusy={setBusy} onError={setError}/>}
       {category==='background'&&<label>选择壁纸<input type="file" accept="image/*" disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>12*1024*1024)throw Error('请选择 12 MB 以内的图片');const {blobToDataUrl}=await import('../../utils/blobRef');const image=await blobToDataUrl(file);setDraft(old=>({...old,parts:{...old.parts,background:{image,style:old.parts.background?.style||'plain'}}}));}catch(e){setError(e instanceof Error?e.message:'图片读取失败');}}}/></label>}
-      <CssCodeEditor disabled={busy} enableExpand={category==='whitebox'} onExpandedChange={setExpandedCss} aria-label={`${shelves.find(([id])=>id===category)?.[1]} CSS`} spellCheck={false} value={categoryCss} onChange={setCategoryCss} placeholder={category==='psyche'?'.sully-psyche-card { }':category==='background'?'.sully-chat-root { background: #f5f5f5; }':'在这里编写或粘贴 CSS'}/>
-      {category==='whitebox'&&<div className="decoration-extra-css"><span>追加 CSS</span><CssCodeEditor disabled={busy} enableExpand onExpandedChange={setExpandedCss} aria-label="追加 CSS" spellCheck={false} value={extraCss} onChange={setExtraCss}/></div>}
+      <CssCodeEditor pick={category==='whitebox'?{editor:'whitebox',field:pickKey+':css'}:undefined} disabled={busy} enableExpand={category==='whitebox'} onExpandedChange={setExpandedCss} aria-label={`${shelves.find(([id])=>id===category)?.[1]} CSS`} spellCheck={false} value={categoryCss} onChange={setCategoryCss} placeholder={category==='psyche'?'.sully-psyche-card { }':category==='background'?'.sully-chat-root { background: #f5f5f5; }':'在这里编写或粘贴 CSS'}/>
+      {category==='whitebox'&&<div className="decoration-extra-css"><span>追加 CSS</span><CssCodeEditor pick={{editor:'whitebox',field:pickKey+':extra'}} disabled={busy} enableExpand onExpandedChange={setExpandedCss} aria-label="追加 CSS" spellCheck={false} value={extraCss} onChange={setExtraCss}/></div>}
       {(editingCss||expandedCss)&&<p role="status">编辑时暂停预览，离开代码框后更新；保存始终使用当前完整代码。</p>}
      </>}
     </details>
