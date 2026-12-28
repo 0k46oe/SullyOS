@@ -19,10 +19,19 @@ const named=(element:Element|null,scope:PickScope):{element:Element;name:string;
 };
 export const pickUp=(element:Element)=>named(element.parentElement??null,{name:'白框',test:()=>true})?.element??null;
 export function pickDown(element:Element,tapped:Element,point:{x:number;y:number}):Element|null{
-  const nodes=[...element.querySelectorAll('[class]')].filter(node=>[...node.classList].some(name=>!!describeChatClass(name)));
+  const nodes=[...element.querySelectorAll('[class]')].filter(node=>[...node.classList].some(name=>!!describeChatClass(name))&&pickUp(node)===element);
   return nodes.find(node=>node.contains(tapped))??nodes.find(node=>{const r=node.getBoundingClientRect();return point.x>=r.left&&point.x<=r.right&&point.y>=r.top&&point.y<=r.bottom;})??nodes[0]??null;
 }
-export function pickUnder(_tapped:Element,_point:{x:number;y:number}):Element|null{return null;}
+export function pickUnder(tapped:Element,point:{x:number;y:number}):Element|null{
+ if(!TAP_THROUGH_NAMES.some(name=>tapped.classList.contains(name)))return null;
+ const parent=pickUp(tapped);
+ const root=tapped.getRootNode() as Partial<Document>;
+ for(const node of root.elementsFromPoint?.(point.x,point.y)??[]){
+  const found=named(node,{name:'白框',test:()=>true});
+  if(found&&!found.element.contains(tapped)&&pickUp(found.element)===parent)return found.element;
+ }
+ return null;
+}
 export const TAP_THROUGH_NAMES=['sully-chat-avatar-frame','sully-chat-timestamp-slot','sully-chat-avatar-timestamp','sully-emoji-thumb','sully-chat-card-badge','sully-chat-token','sully-chat-task-badge'];
 export const tapThroughNames=(scope:PickScope)=>TAP_THROUGH_NAMES.filter(name=>scope.test(`.${name}`));
 export function resolvePick(tapped:Element,scope:PickScope,point?:{x:number;y:number}):PickResult{
