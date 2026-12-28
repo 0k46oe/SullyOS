@@ -49,6 +49,10 @@ const scopes={
  background:[/^\.sully-chat-(?:root|messages)\b/,'.sully-chat-root / .sully-chat-messages'],
  psyche:[/^\.sully-psyche[\w-]*\b/,'.sully-psyche*'],
 } as const;
+export const workshopScope = (category: 'whitebox') => ({
+ name: '白框',
+ test: (selector: string) => WHITEBOX_SCOPE_REGEX.test(selector),
+});
 export function checkWorkshopCss(category:DecorationWorkshop,css:string){
  if(category==='collaboration'){const check=validateCollaborationCss(css);if(!check.isValid)throw Error(check.errors.slice(0,3).join('；'));return css;}
  if(category==='sound')return;
