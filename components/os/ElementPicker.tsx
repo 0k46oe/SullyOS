@@ -145,7 +145,7 @@ export default function ElementPicker({ editor, onFinish }: { editor: PickEditor
     setPosition(clampBubblePos(wanted.current.x, wanted.current.y, {
       // clampBubblePos 按正方形的球算，浮条更宽，把多出来的宽度从容器里扣掉
       parentW: origin.width - (rect.width - rect.height), parentH: origin.height, bubble: rect.height,
-      insetTop: safe.top, insetBottom: safe.bottom, insetLeft: safe.left, insetRight: safe.right,
+      insetTop: safe.top, insetBottom: safe.bottom, pad: safe.left, padRight: safe.right,
     }));
   };
   const latestPlace = useRef(place);
