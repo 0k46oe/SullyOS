@@ -67,6 +67,7 @@ import CharacterEntryTransition from '../components/chat/CharacterEntryTransitio
 import {resolveDecorationTheme} from '../utils/chatDecoration';
 import {DecorationTab} from '../components/chat/ChatDecorationPanel';
 import ChatAppearanceWardrobe from '../components/chat/ChatAppearanceWardrobe';
+import { ElementPickOrigin, usePickReopen } from '../utils/elementPickSession';
 import ChatInputArea from '../components/chat/ChatInputArea';
 import ConfirmDialog from '../components/os/ConfirmDialog';
 import { loadChatInputPreferences, saveChatInputPreferences } from '../utils/chatInputPreferences';
@@ -280,6 +281,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
     const [replyTarget, setReplyTarget] = useState<Message | null>(null);
 
     const [modalType, setModalType] = useState<'none' | 'transfer' | 'emoji-import' | 'generate-image' | 'chat-settings' | 'message-options' | 'edit-message' | 'delete-emoji' | 'delete-category' | 'add-category' | 'history-manager' | 'archive-settings' | 'archive-legacy-warning' | 'prompt-editor' | 'category-options' | 'category-visibility' | 'emoji-options' | 'rename-emoji' | 'emoji-description' | 'rename-category' | 'schedule' | 'chrome-css' | 'chrome-sound' | 'memory-vectorize-confirm' | 'memory-vectorize-result'>('none');
+    const whiteboxPickRound = usePickReopen(AppID.Chat, origin => !homePhone && origin.characterId === wardrobeCharacter?.id, () => setModalType('chrome-css'));
     useEffect(() => {
         if (decorationTrial && (modalType !== 'chrome-css' || !liveTrial)) setDecorationTrial(null);
     }, [decorationTrial, modalType, liveTrial]);
@@ -5403,7 +5405,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 />
             )}
 
-            {char && modalType === 'chrome-css' && <ChatAppearanceWardrobe
+            {char && modalType === 'chrome-css' && <ElementPickOrigin.Provider key={`whitebox-pick:${whiteboxPickRound}`} value={homePhone ? null : {appId: AppID.Chat, characterId: wardrobeCharacter?.id, close: () => setModalType('none'), onError: message => addToast(message, 'error')}}><ChatAppearanceWardrobe
                 key={`appearance-wardrobe:${wardrobeCharacter?.id || char.id}`}
                 onTrial={homePhone ? undefined : next => setDecorationTrial({...next, ownerId: wardrobeCharacter.id})} trialActive={!!liveTrial}
                 character={homePhone ? char : wardrobeCharacter} theme={baseOsTheme} onSaveBubble={addCustomTheme} themes={[...Object.values(PRESET_THEMES), ...customThemes]}
@@ -5411,7 +5413,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 updateTheme={updateTheme} onBgUpload={handleBgUpload} backgroundUrl={resolvedChatBackground}
                 onOpenWorkshop={()=>{setModalType('none');openApp(AppID.ThemeMaker);}}
                 onClose={()=>setModalType('none')}
-            />}
+            /></ElementPickOrigin.Provider>}
 
             {liveTrial && <ChatTrialControls onReturn={() => setDecorationTrial(null)} onScroll={pixels => scrollRef.current?.scrollBy(0, pixels)} onUse={async () => {
                 await liveTrial.commit();
