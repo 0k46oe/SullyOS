@@ -545,7 +545,7 @@ export default function CssCodeEditor({
                         type="button"
                         className="css-code-toolbar-btn"
                         disabled={props.disabled}
-                        aria-label={`搜索${modalTitle}`
+                        aria-label={`搜索${modalTitle}`}
                         onClick={event => openExpanded(true, event.currentTarget)}
                     >
                         <MagnifyingGlass size={14} aria-hidden="true" />
