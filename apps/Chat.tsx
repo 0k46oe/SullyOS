@@ -5412,7 +5412,7 @@ const Chat: React.FC<{homePhone?:HomePhoneChatProps}> = ({homePhone}) => {
                 initialTab={decorationTab} updateCharacter={patch=>updateCharacter(char.id,patch)}
                 updateTheme={updateTheme} onBgUpload={handleBgUpload} backgroundUrl={resolvedChatBackground}
                 onOpenWorkshop={()=>{setModalType('none');openApp(AppID.ThemeMaker);}}
-                onClose={()=>setModalType('none)}
+                onClose={()=>setModalType('none')}
             /></ElementPickOrigin.Provider>}
 
             {liveTrial && <ChatTrialControls onReturn={() => setDecorationTrial(null)} onScroll={pixels => scrollRef.current?.scrollBy(0, pixels)} onUse={async () => {
