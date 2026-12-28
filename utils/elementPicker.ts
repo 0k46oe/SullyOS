@@ -34,7 +34,7 @@ export function pickUnder(tapped:Element,point:{x:number;y:number}):Element|null
  }
  return null;
 }
-export const TAP_THROUGH_NAMES=['sully-chat-avatar-frame','sully-chat-timestamp-slot','sully-chat-avatar-timestamp','sully-emoji-thumb','sully-chat-card-badge','sully-chat-token','sully-chat-task-badge'];
+export const TAP_THROUGH_NAMES=['sully-chat-avatar-frame','sully-chat-timestamp-slot','sully-chat-avatar-timestamp','sully-emoji-thumb','sully-chat-card-badge','sully-chat-token','sully-chat-task-badge','sully-toast','sully-pill'];
 export const tapThroughNames=(scope:PickScope)=>TAP_THROUGH_NAMES.filter(name=>scope.test(`.${name}`));
 export function resolvePick(tapped:Element,scope:PickScope,point?:{x:number;y:number}):PickResult{
   const notices:string[]=[];
