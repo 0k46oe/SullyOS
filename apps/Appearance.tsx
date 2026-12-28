@@ -23,6 +23,7 @@ import FullscreenSettings from '../components/appearance/FullscreenSettings';
 import { shareOrDownloadBlob } from '../utils/shareExport';
 import { readShareFile } from '../utils/pngShare';
 import BeautyShareChannel from '../components/appearance/BeautyShareChannel';
+import { ElementPickOrigin, usePickReopen } from '../utils/elementPickSession';
 import { hasBeautyReceiveRequest,hasBeautyLibraryRequest } from '../utils/beautyNavigation';
 
 const CustomIconImage: React.FC<{ value: string; alt: string; preserveOutline?: boolean }> = ({ value, alt, preserveOutline = false }) => {
@@ -489,6 +490,7 @@ const PresetManager: React.FC<PresetManagerProps> = ({ presets, onSave, onApply,
 const Appearance: React.FC = () => {
   const { theme, updateTheme, closeApp, openApp, setCustomIcon, customIcons, addToast, appearancePresets, saveAppearancePreset, applyAppearancePreset, deleteAppearancePreset, renameAppearancePreset, exportAppearancePreset, importAppearancePreset, characters, activeCharacterId, updateCharacter } = useOS();
   const [activeTab, setActiveTab] = useState<'theme' | 'icons' | 'presets' | 'sharing'>(() => (hasBeautyReceiveRequest()||hasBeautyLibraryRequest()) ? 'sharing' : 'theme');
+  const appearancePickRound = usePickReopen(ShortcutAppID.Appearance, () => true, () => setActiveTab('sharing'));
   useAppShortcut(ShortcutAppID.Appearance, intent => setActiveTab((intent.entryId || 'theme') as typeof activeTab));
   const [shareBusy, setShareBusy] = useState(false);
   const wallpaperInputRef = useRef<HTMLInputElement>(null);
@@ -1805,7 +1807,9 @@ const Appearance: React.FC = () => {
             />
 
         ) : activeTab === 'sharing' ? (
-            <BeautyShareChannel presets={appearancePresets} onExport={exportAppearancePreset} onImport={importAppearancePreset} onBusyChange={setShareBusy} onBack={() => setActiveTab('theme')}/>
+            <ElementPickOrigin.Provider key={`appearance-pick:${appearancePickRound}`} value={{appId:ShortcutAppID.Appearance,close:closeApp,onError:message=>addToast(message,'error')}}>
+                <BeautyShareChannel presets={appearancePresets} onExport={exportAppearancePreset} onImport={importAppearancePreset} onBusyChange={setShareBusy} onBack={() => setActiveTab('theme')}/>
+            </ElementPickOrigin.Provider>
         ) : null}
       </div>
     </div>
