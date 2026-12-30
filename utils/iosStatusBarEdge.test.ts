@@ -76,14 +76,14 @@ describe('status bar edge lifecycle', () => {
         expect(edge.style.backgroundColor).toBe('rgb(240, 230, 220)');
     });
 
-    it('contains manifest standalone before layout and restores the viewport on cleanup', async () => {
+    it('keeps standalone web content extended behind the native status bar', async () => {
         document.head.innerHTML = '<meta name="viewport" content="width=device-width, viewport-fit=cover">';
         window.matchMedia = vi.fn().mockReturnValue({ matches: true });
         cleanup = installIOSStatusBarEdge();
-        expect(document.querySelector('meta[name="viewport"]')!.getAttribute('content')).toBe('width=device-width, viewport-fit=contain');
-        expect(document.documentElement.hasAttribute('data-ios-status-bar-contained')).toBe(true);
+        expect(document.querySelector('meta[name="viewport"]')!.getAttribute('content')).toBe('width=device-width, viewport-fit=cover');
+        expect(document.documentElement.hasAttribute('data-ios-status-bar-contained')).toBe(false);
         await vi.advanceTimersByTimeAsync(160);
-        expect(document.documentElement.style.getPropertyValue('--ios-status-bar-color')).toBe('rgb(24, 44, 64)');
+        expect(document.getElementById('sully-ios-status-bar-edge')!.style.backgroundColor).toBe('rgb(24, 44, 64)');
         cleanup(); cleanup = undefined;
         expect(document.querySelector('meta[name="viewport"]')!.getAttribute('content')).toBe('width=device-width, viewport-fit=cover');
         expect(document.documentElement.hasAttribute('data-ios-status-bar-contained')).toBe(false);
