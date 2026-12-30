@@ -116,16 +116,15 @@ export const installIOSStatusBarEdge = (): (() => void) => {
     if (!shouldInstallIOSStatusBarEdge(navigator.userAgent, isStandaloneDisplayMode(), Capacitor.isNativePlatform())) return noop;
     if (document.getElementById(EDGE_ID)) return noop;
 
-    // Manifest standalone has a larger layout viewport than the R1 web-clip lab.
-    // Its native background extension ignores the clipped strip and blurs content.
-    // Contain keeps web content below the native bar; install before measuring safe areas.
+    // Test viewport-fit=cover so web content extends behind the native status bar.
+    // This is a visual test; status-bar background separation may still be native iOS behavior.
     const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
     const previousViewport = viewport?.content;
     const contained = !!viewport && !!window.matchMedia?.('(display-mode: standalone)').matches;
     if (contained) {
         viewport.content = /viewport-fit\s*=\s*[^,]+/.test(viewport.content)
             ? viewport.content.replace(/viewport-fit\s*=\s*[^,]+/, 'viewport-fit=contain')
-            : `${viewport.content}, viewport-fit=contain`;
+            : `${viewport.content}, viewport-fit=cover`;
         document.documentElement.setAttribute('data-ios-status-bar-contained', '');
     }
 
