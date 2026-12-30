@@ -116,17 +116,11 @@ export const installIOSStatusBarEdge = (): (() => void) => {
     if (!shouldInstallIOSStatusBarEdge(navigator.userAgent, isStandaloneDisplayMode(), Capacitor.isNativePlatform())) return noop;
     if (document.getElementById(EDGE_ID)) return noop;
 
-    // Test viewport-fit=cover so web content extends behind the native status bar.
-    // This is a visual test; status-bar background separation may still be native iOS behavior.
-    const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-    const previousViewport = viewport?.content;
-    const contained = !!viewport && !!window.matchMedia?.('(display-mode: standalone)').matches;
-    if (contained) {
-        viewport.content = /viewport-fit\s*=\s*[^,]+/.test(viewport.content)
-            ? viewport.content.replace(/viewport-fit\s*=\s*[^,]+/, 'viewport-fit=cover')
-            : `${viewport.content}, viewport-fit=cover`;
-        document.documentElement.setAttribute('data-ios-status-bar-contained', '');
-    }
+    // Keep viewport-fit=cover in iOS standalone mode so the page really extends
+    // behind the native status bar/notch. ChatHeaderShell adds --safe-top as padding,
+    // leaving its background painted through the safe area instead of switching to
+    // contain (which moves the web viewport below the native bar).
+    const contained = false;
 
     const edge = createIOSStatusBarEdge();
     document.body.appendChild(edge);
@@ -210,7 +204,6 @@ export const installIOSStatusBarEdge = (): (() => void) => {
         imageColors.clear();
         edge.remove();
         if (contained) {
-            viewport.content = previousViewport!;
             document.documentElement.removeAttribute('data-ios-status-bar-contained');
             document.documentElement.style.removeProperty('--ios-status-bar-color');
         }
