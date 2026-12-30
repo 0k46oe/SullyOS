@@ -43,7 +43,8 @@ Promise.all([databaseReady, keepAliveReady]).then(() => {
   void ActiveMsgRuntime.init();
 }).catch(error => console.error('后台任务暂未启动：本地数据或保活服务未就绪', error));
 
-const disposeIOSStatusBarEdge = installIOSStatusBarEdge();
+// Temporarily disable iOS status-bar edge compatibility layer for visual comparison.
+const disposeIOSStatusBarEdge = () => {};
 const disposeReducedBlurPolicy = installReducedBlurPolicy();
 installIOSStandaloneWorkaround();
 if (import.meta.hot) {
