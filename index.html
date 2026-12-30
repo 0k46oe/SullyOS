@@ -20,7 +20,7 @@
     <meta name="theme-color" content="#0f1115" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="SullyOS·糯米机" />
     
     <!-- Classic Icons -->
@@ -260,7 +260,7 @@
       /* With contain, WebKit extends the shell backing into the native bar.
          Match the visible header instead of extending the fallback pink gradient. */
       html[data-ios-status-bar-contained] .sully-phone-shell {
-        background: var(--ios-status-bar-color, #0f1115);
+        background: var(--ios-status-bar-color, transparent);
       }
 
       body.ios-keyboard-open .sully-shell-content {
