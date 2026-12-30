@@ -123,7 +123,7 @@ export const installIOSStatusBarEdge = (): (() => void) => {
     const contained = !!viewport && !!window.matchMedia?.('(display-mode: standalone)').matches;
     if (contained) {
         viewport.content = /viewport-fit\s*=\s*[^,]+/.test(viewport.content)
-            ? viewport.content.replace(/viewport-fit\s*=\s*[^,]+/, 'viewport-fit=contain')
+            ? viewport.content.replace(/viewport-fit\s*=\s*[^,]+/, 'viewport-fit=cover')
             : `${viewport.content}, viewport-fit=cover`;
         document.documentElement.setAttribute('data-ios-status-bar-contained', '');
     }
